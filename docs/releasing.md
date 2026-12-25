@@ -27,4 +27,4 @@ it: an APK signed with a different key can't install over an existing Tunify.
 
 ## The website
 
-Vercel serves `site/` from `main`: the project imports `KavyaMakwana2002/Tunify` with its Root Directory at the repository root, and `vercel.json` selects the no-build **Other** framework with `site/` as the output directory. Don't host APKs there; the Download links stay GitHub URLs, and the certificate on the page (edition, size, SHA-256) is updated by hand with each release. The production URL is [tunify-music-player.vercel.app](https://tunify-music-player.vercel.app/).
+Vercel serves `site/` from `main`: the project imports `KavyaMakwana2002/Tunify` with its Root Directory at the repository root, and `vercel.json` selects the no-build **Other** framework with `site/` as the output directory. Don't host APKs there; the Download links stay GitHub URLs, and the certificate on the page (edition, size, SHA-256) is updated by hand with each release. The production URL is [tunify-murex.vercel.app](https://tunify-murex.vercel.app/).

@@ -24,7 +24,7 @@ wave) is a Cast web receiver in this repository at `site/cast/`. Google only let
 that's registered:
 
 1. Deploy the site (push `main`; Vercel serves `site/`). The receiver is at
-   `https://tunify-music-player.vercel.app/cast/index.html`.
+   `https://tunify-murex.vercel.app/cast/index.html`.
 2. Sign in at the Google Cast SDK Developer Console (cast.google.com/publish) and pay the one-time
    registration fee.
 3. Add a new application: Custom Receiver, with the URL above. Note its Application ID (eight
