@@ -6,8 +6,8 @@ Built around the sound. Unlike anything you've used.
 </p>
 
 <p align="center">
-  <a href="https://github.com/YOUR_USERNAME/Tunify/releases/latest/download/Tunify.v3.2.apk"><img alt="Download the APK" src="https://img.shields.io/badge/Download-APK-ffffff?style=for-the-badge&labelColor=000000" /></a>
-  <a href="https://github.com/YOUR_USERNAME/Tunify/releases/latest"><img alt="Latest release" src="https://img.shields.io/github/v/release/YOUR_USERNAME/Tunify?style=for-the-badge&labelColor=000000&color=ffffff" /></a>
+  <a href="https://github.com/KavyaMakwana2002/Tunify/releases/latest/download/Tunify.v3.2.apk"><img alt="Download the APK" src="https://img.shields.io/badge/Download-APK-ffffff?style=for-the-badge&labelColor=000000" /></a>
+  <a href="https://github.com/KavyaMakwana2002/Tunify/releases/latest"><img alt="Latest release" src="https://img.shields.io/github/v/release/KavyaMakwana2002/Tunify?style=for-the-badge&labelColor=000000&color=ffffff" /></a>
   <a href="LICENSE"><img alt="License: GPL-3.0" src="https://img.shields.io/badge/License-GPL--3.0-ffffff?style=for-the-badge&labelColor=000000" /></a>
   <img alt="Android 10 or later" src="https://img.shields.io/badge/Android-10%2B-ffffff?style=for-the-badge&labelColor=000000" />
 </p>
@@ -30,11 +30,11 @@ Tunify is made the way a fine watch is made: every part considered, nothing ther
 
 It plays all of YouTube Music and your own files through an audio path that reports exactly what it measured, in an interface no other music app looks or moves like.
 
-<p align="center"><a href="https://tunify-music-player.vercel.app/">Website</a>&nbsp;&nbsp;|&nbsp;&nbsp;<a href="https://github.com/YOUR_USERNAME/Tunify/releases/latest">Releases</a></p>
+<p align="center"><a href="https://tunify-music-player.vercel.app/">Website</a>&nbsp;&nbsp;|&nbsp;&nbsp;<a href="https://github.com/KavyaMakwana2002/Tunify/releases/latest">Releases</a></p>
 
 ## Download
 
-1. Download **[Tunify v3.2.apk](https://github.com/YOUR_USERNAME/Tunify/releases/latest/download/Tunify.v3.2.apk)** from the latest release.
+1. Download **[Tunify v3.2.apk](https://github.com/KavyaMakwana2002/Tunify/releases/latest/download/Tunify.v3.2.apk)** from the latest release.
 2. Open it on your phone. Android asks once to allow installs from your browser or file manager.
 3. Open Tunify and press play.
 

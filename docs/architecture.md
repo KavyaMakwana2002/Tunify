@@ -99,7 +99,7 @@ gives the listener. Lossless comes from where the listener has the right to it:
   Music's playlist page) under Tunify's own client name, and only when the listener pastes the link.
   Its songs are then looked for on YouTube Music as any search is. Files are read on the phone.
 - Tunify's own updates: when it opens (release builds; Settings, "Look for updates"), GitHub's API is
-  asked for the newest release of `YOUR_USERNAME/Tunify`, at most every six hours, with nothing about the
+  asked for the newest release of `KavyaMakwana2002/Tunify`, at most every six hours, with nothing about the
   listener. A release is installed only when the listener asks, after its SHA-256 matches GitHub's and
   Android confirms it's this app, newer, signed with the same key.
 

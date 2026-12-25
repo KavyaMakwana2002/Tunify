@@ -325,8 +325,8 @@ class UpdateCenter internal constructor(
     }
 
     companion object {
-        /** Set your GitHub repository (e.g. "username/Tunify") once you publish releases. */
-        const val REPOSITORY = ""
+        /** GitHub repository for update checks and releases. */
+        const val REPOSITORY = "KavyaMakwana2002/Tunify"
         val LATEST_URL: String get() = if (REPOSITORY.isNotBlank()) "https://api.github.com/repos/$REPOSITORY/releases/latest" else ""
         val RELEASES_PAGE: String get() = if (REPOSITORY.isNotBlank()) "https://github.com/$REPOSITORY/releases/latest" else ""
 

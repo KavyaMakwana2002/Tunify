@@ -212,12 +212,12 @@ The first release.
 - **Cards:** a metal charge card of your profile or any song, black or silver, at 1080 by 1920.
 - **Privacy:** no ads, no analytics, no tracking, no account and no server of ours.
 
-[Unreleased]: https://github.com/YOUR_USERNAME/Tunify/compare/v3.1.1...HEAD
-[3.1.1]: https://github.com/YOUR_USERNAME/Tunify/compare/v3.1.0...v3.1.1
-[3.1.0]: https://github.com/YOUR_USERNAME/Tunify/compare/v3.0.0...v3.1.0
-[3.0.0]: https://github.com/YOUR_USERNAME/Tunify/compare/v2.3.0...v3.0.0
-[2.3.0]: https://github.com/YOUR_USERNAME/Tunify/compare/v2.2.0...v2.3.0
-[2.2.0]: https://github.com/YOUR_USERNAME/Tunify/compare/v2.1.0...v2.2.0
-[2.1.0]: https://github.com/YOUR_USERNAME/Tunify/compare/v2.0.0...v2.1.0
-[2.0.0]: https://github.com/YOUR_USERNAME/Tunify/compare/v1.0.0...v2.0.0
-[1.0.0]: https://github.com/YOUR_USERNAME/Tunify/releases/tag/v1.0.0
+[Unreleased]: https://github.com/KavyaMakwana2002/Tunify/compare/v3.1.1...HEAD
+[3.1.1]: https://github.com/KavyaMakwana2002/Tunify/compare/v3.1.0...v3.1.1
+[3.1.0]: https://github.com/KavyaMakwana2002/Tunify/compare/v3.0.0...v3.1.0
+[3.0.0]: https://github.com/KavyaMakwana2002/Tunify/compare/v2.3.0...v3.0.0
+[2.3.0]: https://github.com/KavyaMakwana2002/Tunify/compare/v2.2.0...v2.3.0
+[2.2.0]: https://github.com/KavyaMakwana2002/Tunify/compare/v2.1.0...v2.2.0
+[2.1.0]: https://github.com/KavyaMakwana2002/Tunify/compare/v2.0.0...v2.1.0
+[2.0.0]: https://github.com/KavyaMakwana2002/Tunify/compare/v1.0.0...v2.0.0
+[1.0.0]: https://github.com/KavyaMakwana2002/Tunify/releases/tag/v1.0.0

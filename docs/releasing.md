@@ -15,7 +15,7 @@ it: an APK signed with a different key can't install over an existing Tunify.
 
 ## Steps
 
-1. Set your GitHub repository in `app/src/main/kotlin/app/aether/update/Updates.kt` (`REPOSITORY = "YOUR_USERNAME/Tunify"`).
+1. Set your GitHub repository in `app/src/main/kotlin/app/aether/update/Updates.kt` (`REPOSITORY = "KavyaMakwana2002/Tunify"`).
 2. Raise `versionName`, and `versionCode` as `major * 1,000,000 + minor * 1,000 + patch`.
 3. Add the release to `CHANGELOG.md`, and write its notes in `docs/releases/v<versionName>.md`.
 4. `./gradlew :app:assembleRelease`, then check it: `apksigner verify --print-certs` names your signing cert.
@@ -27,4 +27,4 @@ it: an APK signed with a different key can't install over an existing Tunify.
 
 ## The website
 
-Vercel serves `site/` from `main`: the project imports `YOUR_USERNAME/Tunify` with its Root Directory at the repository root, and `vercel.json` selects the no-build **Other** framework with `site/` as the output directory. Don't host APKs there; the Download links stay GitHub URLs, and the certificate on the page (edition, size, SHA-256) is updated by hand with each release. The production URL is [tunify-music-player.vercel.app](https://tunify-music-player.vercel.app/).
+Vercel serves `site/` from `main`: the project imports `KavyaMakwana2002/Tunify` with its Root Directory at the repository root, and `vercel.json` selects the no-build **Other** framework with `site/` as the output directory. Don't host APKs there; the Download links stay GitHub URLs, and the certificate on the page (edition, size, SHA-256) is updated by hand with each release. The production URL is [tunify-music-player.vercel.app](https://tunify-music-player.vercel.app/).

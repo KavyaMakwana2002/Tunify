@@ -91,7 +91,7 @@
 
   <line x1="105" y1="1980" x2="1495" y2="1980" class="line"/>
   <text x="105" y="2050" class="caps" fill="#888" font-size="18">FULL NOTES</text>
-  <text x="105" y="2095" class="serif" fill="#f1f1ef" font-size="28">github.com/YOUR_USERNAME/Tunify/releases/tag/v3.0.0</text>
+  <text x="105" y="2095" class="serif" fill="#f1f1ef" font-size="28">github.com/KavyaMakwana2002/Tunify/releases/tag/v3.0.0</text>
   <text x="1495" y="2050" text-anchor="end" class="caps" fill="#888" font-size="18">BLACK / WHITE / SOUND</text>
   <text x="1495" y="2095" text-anchor="end" class="serif" fill="#777" font-size="24">Tunify 3.0</text>
 </svg>
