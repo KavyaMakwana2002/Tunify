@@ -239,8 +239,8 @@ private fun Sleeve(
                     if (cover != null) drawPath(hole, cover, alpha = there, colorFilter = filter)
                     if (dark) {
                         drawLitEdge(edge, playing.value)
-                    } else if (playing.value) {
-                        drawPath(edge, Ink.White.copy(alpha = 0.55f), style = Stroke(1.5.dp.toPx()))
+                    } else if (playing.value > 0.01f) {
+                        drawPath(edge, Ink.White.copy(alpha = 0.55f * playing.value), style = Stroke(1.5.dp.toPx()))
                     }
                 }
             }
