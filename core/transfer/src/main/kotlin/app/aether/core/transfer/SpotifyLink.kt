@@ -75,14 +75,19 @@ object SpotifyLink {
                     title = clean(name)
                     description = clean(o.text("description"))
                 }
-                uri.startsWith("spotify:track:") -> {
+                uri.startsWith("spotify:track:") || uri.startsWith("spotify:local:") -> {
                     val song = clean(name) ?: return@walk
                     if (!seen.add(uri)) return@walk
+                    val subtitleArtists = artists(o.text("subtitle"))
+                    val arrayArtists = (o["artists"] as? JsonArray)?.mapNotNull { el ->
+                        (el as? JsonObject)?.text("name")?.let(::clean)
+                    }.orEmpty()
                     rows += ImportItem(
                         title = song,
-                        artists = artists(o.text("subtitle")),
+                        artists = subtitleArtists.ifEmpty { arrayArtists },
                         durationMs = (o["duration"] as? JsonPrimitive)?.longOrNull?.takeIf { it > 0 },
                         explicit = (o["isExplicit"] as? JsonPrimitive)?.booleanOrNull,
+                        local = uri.startsWith("spotify:local:"),
                         reference = uri,
                     )
                 }

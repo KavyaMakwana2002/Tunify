@@ -63,6 +63,7 @@ import app.aether.core.designsystem.component.Glyph
 import app.aether.core.designsystem.component.Notice
 import app.aether.core.designsystem.component.Txt
 import app.aether.core.designsystem.theme.Ink
+import app.aether.core.designsystem.theme.LocalDarkMode
 import app.aether.core.designsystem.theme.Type
 import app.aether.core.model.songCount
 import app.aether.core.model.Artwork
@@ -122,6 +123,8 @@ private enum class Shelf(val label: String) { Playlists("Playlists"), Kept("Kept
 /** The listener's own archive. */
 @Composable
 fun LibraryScreen() {
+    @Suppress("UNUSED_VARIABLE")
+    val dark = LocalDarkMode.current
     val container = LocalContainer.current
     val actions = LocalActions.current
     val scope = rememberCoroutineScope()
@@ -389,6 +392,8 @@ fun LikedScreen() {
 
 @Composable
 fun HistoryScreen() {
+    @Suppress("UNUSED_VARIABLE")
+    val dark = LocalDarkMode.current
     val days by rememberDays()
     val staged = rememberStagedRows(days != null)
     LazyColumn(Modifier.fillMaxSize(), state = rememberPageListState()) {

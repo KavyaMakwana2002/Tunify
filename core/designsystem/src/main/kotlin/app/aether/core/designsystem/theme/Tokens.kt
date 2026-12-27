@@ -3,6 +3,7 @@ package app.aether.core.designsystem.theme
 import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.spring
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -11,6 +12,12 @@ import androidx.compose.ui.unit.dp
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.sign
+
+/**
+ * Provides the active theme polarity (true = Dark mode, false = Light paper mode) so every
+ * composable subtree — including lazy lists and retained screens — recomposes cleanly on toggle.
+ */
+val LocalDarkMode = compositionLocalOf { true }
 
 /**
  * Black is the room; white is precious (and inverted when Light mode is chosen). Most type is

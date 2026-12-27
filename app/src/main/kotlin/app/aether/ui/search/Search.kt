@@ -109,6 +109,7 @@ import app.aether.core.designsystem.theme.Corners
 import app.aether.core.designsystem.theme.FluidSpring
 import app.aether.core.designsystem.theme.Glide
 import app.aether.core.designsystem.theme.Ink
+import app.aether.core.designsystem.theme.LocalDarkMode
 import app.aether.core.designsystem.theme.Motion
 import app.aether.core.designsystem.theme.Space
 import app.aether.core.designsystem.theme.Type
@@ -178,6 +179,8 @@ private const val MostMatches = 5
  */
 @Composable
 fun SearchScreen() {
+    @Suppress("UNUSED_VARIABLE")
+    val dark = LocalDarkMode.current
     val container = LocalContainer.current
     val actions = LocalActions.current
     val page = LocalPage.current
@@ -463,10 +466,10 @@ private fun Under(
         LaunchedEffect(typed) { if (list.canScrollBackward) list.scrollToItem(0) }
         Words(typed, recent, guesses, list, room, onLook, onFill, onForget)
     }
-    // What's scrolled up goes to black before it reaches the field.
+    // What's scrolled up goes to the room's ground before it reaches the field.
     Box(
         Modifier.fillMaxWidth().height(top + 26.dp).background(
-            Brush.verticalGradient(0f to Color.Black, (top + 4.dp) / (top + 26.dp) to Color.Black, 1f to Color.Transparent),
+            Brush.verticalGradient(0f to Ink.Black, (top + 4.dp) / (top + 26.dp) to Ink.Black, 1f to Color.Transparent),
         ),
     )
 }
@@ -539,6 +542,8 @@ private fun WordsLine(
     onKey: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    @Suppress("UNUSED_VARIABLE")
+    val dark = LocalDarkMode.current
     // What's been typed already is quiet, so the eye goes to what each line would add.
     val said = remember(words, typed) {
         buildAnnotatedString {

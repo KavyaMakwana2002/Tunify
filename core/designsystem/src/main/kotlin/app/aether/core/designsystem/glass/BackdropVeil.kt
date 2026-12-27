@@ -19,6 +19,8 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import app.aether.core.designsystem.glass.backdrop.backdrops.LayerBackdrop
+import app.aether.core.designsystem.theme.Ink
+import app.aether.core.designsystem.theme.LocalDarkMode
 
 /**
  * The page behind something rising over it, going out of focus as it rises and coming back as it
@@ -32,9 +34,11 @@ import app.aether.core.designsystem.glass.backdrop.backdrops.LayerBackdrop
 @Composable
 fun BackdropVeil(amount: () -> Float, coveredFrom: () -> Float, modifier: Modifier = Modifier) {
     val plane = LocalGlassBackdrop.current as? LayerBackdrop
+    val dark = LocalDarkMode.current
     val layer = rememberGraphicsLayer()
     val deepest = with(LocalDensity.current) { VeilBlur.toPx() } * VeilScale
     val recordedFor = remember { arrayOf(IntSize.Zero) }
+    val recordedDark = remember { booleanArrayOf(dark) }
     Spacer(
         modifier.fillMaxSize().drawBehind {
             val p = amount().coerceIn(0f, 1f)
@@ -42,11 +46,12 @@ fun BackdropVeil(amount: () -> Float, coveredFrom: () -> Float, modifier: Modifi
             clipRect(bottom = coveredFrom().coerceIn(0f, size.height) + 1f) {
                 if (plane != null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
                     val small = IntSize((size.width * VeilScale).toInt().coerceAtLeast(1), (size.height * VeilScale).toInt().coerceAtLeast(1))
-                    if (small != recordedFor[0]) {
+                    if (small != recordedFor[0] || dark != recordedDark[0]) {
                         layer.record(this@drawBehind, layoutDirection, small) {
                             scale(VeilScale, VeilScale, pivot = Offset.Zero) { drawLayer(plane.graphicsLayer) }
                         }
                         recordedFor[0] = small
+                        recordedDark[0] = dark
                     }
                     // In over the first of its travel: at the very start a small blurred copy over the
                     // sharp page reads as the page softening, not as a picture swapped in.
@@ -55,7 +60,7 @@ fun BackdropVeil(amount: () -> Float, coveredFrom: () -> Float, modifier: Modifi
                     layer.renderEffect = BlurEffect(radius, radius, TileMode.Clamp)
                     scale(1f / VeilScale, 1f / VeilScale, pivot = Offset.Zero) { drawLayer(layer) }
                 }
-                drawRect(Color.Black.copy(alpha = VeilDim * p))
+                drawRect(Color.Black.copy(alpha = (if (dark && Ink.dark) VeilDim else LightVeilDim) * p))
             }
         },
     )
@@ -69,6 +74,7 @@ private const val VeilArrives = 0.12f
 
 /** How dark the page goes at the end of it. */
 private const val VeilDim = 0.5f
+private const val LightVeilDim = 0.18f
 
 /** How soft the page goes at the end of it. */
 private val VeilBlur = 36.dp

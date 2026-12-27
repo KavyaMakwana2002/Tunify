@@ -350,7 +350,7 @@ class Settings(context: Context) {
     val artwork: StateFlow<Int> = _artwork.asStateFlow()
 
     private val _lyricsStyle = MutableStateFlow(prefs.getInt(LYRICS_STYLE, 0))
-    /** How timed lyrics are drawn: 0 as constellations, 1 as one continuous line, 2 as verse, 3 as zoom. */
+    /** How timed lyrics are drawn: 0 (or legacy 3) as merged star constellations with camera zoom, 1 as one continuous line, 2 as verse. */
     val lyricsStyle: StateFlow<Int> = _lyricsStyle.asStateFlow()
 
     private val _keptCollections = MutableStateFlow(prefs.getStringSet(KEPT_COLLECTIONS, emptySet()).orEmpty().toSet())

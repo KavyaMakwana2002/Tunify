@@ -7,6 +7,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableDoubleStateOf
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
@@ -20,6 +21,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Canvas
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.drawscope.CanvasDrawScope
 import androidx.compose.ui.graphics.drawscope.DrawScope
@@ -38,11 +40,11 @@ import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import app.aether.core.designsystem.component.drawLightCross
 import app.aether.core.designsystem.glass.LocalReduceMotion
 import app.aether.core.designsystem.theme.FluidPoint
 import app.aether.core.designsystem.theme.FluidSpring
 import app.aether.core.designsystem.theme.FluidValue
-import app.aether.core.designsystem.theme.Ink
 import app.aether.core.designsystem.theme.Serif
 import app.aether.core.lyrics.LyricsLine
 import app.aether.core.lyrics.WordTiming
@@ -54,13 +56,14 @@ import kotlin.math.hypot
 import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.sin
+import kotlin.random.Random
 
 /*
- * Zoom lyrics: word-by-word kinetic focus on pure black, with no lines or stars. As each word is
- * sung it zooms up smoothly with a subtle backlight halo while the 3D camera pans, zooms in, and
- * tilts toward it; once the word finishes singing it zooms smoothly back out and settles as the
- * camera swings and zooms onto the next word. Driven by LyricClock and high-damping FluidSprings
- * so every transition glides without bounce or jerk.
+ * Constellations (merged with word-by-word Zoom): each line forms a constellation on a deep night
+ * sky. As each word is sung its star (Tunify's cross of light) blooms below it while the word zooms
+ * forward cleanly and the 3D camera pans, zooms, and tilts toward it; an animated hairline draws
+ * itself from the last star to the new one, and completed words smoothly zoom back out beside
+ * their settled stars. Driven by LyricClock and high-damping FluidSprings without bounce or jerk.
  */
 
 private class ZoomEntry(
@@ -75,6 +78,7 @@ private class ZoomWord(
     val layout: TextLayoutResult,
     val reading: TextLayoutResult?,
     val center: Offset,
+    val starCenter: Offset,
     val start: Long,
     val over: Long,
     val maxScale: Float,
@@ -89,6 +93,10 @@ private class ZoomFigure(
     val end: Long,
 )
 
+private class Dust(val x: Float, val y: Float, val r: Float, val a: Float, val phase: Float)
+
+private class ZoomSprites(val cross: ImageBitmap, val glow: ImageBitmap)
+
 private val ZoomWordStyle = TextStyle(fontFamily = Serif, fontWeight = FontWeight.W600, fontSize = 29.sp, lineHeight = 35.sp)
 private val ZoomReadingStyle = TextStyle(fontFamily = Serif, fontStyle = FontStyle.Italic, fontWeight = FontWeight.W500, fontSize = 11.5.sp, lineHeight = 14.sp)
 
@@ -97,19 +105,27 @@ private val ZoomCamZoomSpring = FluidSpring(0.56f, 0.96f)
 private val ZoomCamAngleSpring = FluidSpring(0.70f, 0.96f)
 private val WordInSpring = FluidSpring(0.36f, 0.94f)
 private val WordOutSpring = FluidSpring(0.46f, 1f)
+private val StarBloomSpring = FluidSpring(0.38f, 0.94f)
+private val LineDrawSpring = FluidSpring(0.44f, 1f)
 private val LineEnterSpring = FluidSpring(0.28f, 1f)
 private val LineLeaveSpring = FluidSpring(0.44f, 1f)
 
 private fun FluidSpring.zoomProgress(ms: Double): Float = if (ms <= 0.0) 0f else (1f + solve(-1f, 0f, (ms / 1000.0).toFloat()).first)
 
-private fun makeZoomGlow(density: Density): ImageBitmap {
-    val px = 128
-    val image = ImageBitmap(px, px)
-    CanvasDrawScope().draw(density, LayoutDirection.Ltr, Canvas(image), Size(px.toFloat(), px.toFloat())) {
+private fun makeZoomSprites(density: Density): ZoomSprites {
+    fun paint(px: Int, block: DrawScope.() -> Unit): ImageBitmap {
+        val image = ImageBitmap(px, px)
+        CanvasDrawScope().draw(density, LayoutDirection.Ltr, Canvas(image), Size(px.toFloat(), px.toFloat()), block)
+        return image
+    }
+    val cross = paint(176) {
+        drawLightCross(intensity = 1f, centre = center, extent = size.minDimension, color = Color.White, additive = true)
+    }
+    val glow = paint(128) {
         drawCircle(
             Brush.radialGradient(
                 0f to Color.White,
-                0.35f to Color.White.copy(alpha = 0.34f),
+                0.35f to Color.White.copy(alpha = 0.36f),
                 1f to Color.Transparent,
                 center = center,
                 radius = size.minDimension / 2f,
@@ -117,7 +133,7 @@ private fun makeZoomGlow(density: Density): ImageBitmap {
             radius = size.minDimension / 2f,
         )
     }
-    return image
+    return ZoomSprites(cross, glow)
 }
 
 private fun DrawScope.stampGlow(glow: ImageBitmap, at: Offset, extent: Float, alpha: Float, stretch: Float = 1f) {
@@ -159,8 +175,8 @@ private fun buildZoomFigure(
     val safeW = max(w, 1f)
     val safeH = max(h, 1f)
     val maxRowW = safeW * 0.72f
-    val hGap = with(density) { 24.dp.toPx() }
-    val vGap = with(density) { 28.dp.toPx() }
+    val hGap = with(density) { 26.dp.toPx() }
+    val vGap = with(density) { 46.dp.toPx() }
     val subGap = with(density) { 4.dp.toPx() }
 
     val measured = entry.units.map { unit ->
@@ -223,7 +239,7 @@ private fun buildZoomFigure(
         width to height
     }
     val totalH = rowMetrics.sumOf { it.second.toDouble() }.toFloat() + vGap * (rows.size - 1).coerceAtLeast(0)
-    var rowTop = -totalH / 2f
+    var rowTop = -totalH / 2f - with(density) { 8.dp.toPx() }
 
     val placed = ArrayList<ZoomWord>(measured.size)
     rows.forEachIndexed { r, idxs ->
@@ -239,10 +255,14 @@ private fun buildZoomFigure(
             val nx = (center.x / max(safeW * 0.35f, 1f)).coerceIn(-1f, 1f)
             val ny = (center.y / max(safeH * 0.18f, 1f)).coerceIn(-1f, 1f)
             val seq = entry.seqOffset + idx
+            val mainH = layout.size.height.toFloat()
+            val totalWordH = mainH + (sub?.let { subGap + it.size.height } ?: 0f)
+            val starDrop = (totalWordH / 2f) * maxScale + with(density) { 10.dp.toPx() } + sin(seq * 1.55f) * with(density) { 5.dp.toPx() }
+            val starCenter = Offset(center.x + cos(seq * 1.25f) * with(density) { 4.dp.toPx() }, center.y + starDrop)
             val tiltY = (-nx * 6.5f + sin(seq * 1.45f) * 5.2f).coerceIn(-10.5f, 10.5f)
             val tiltX = (ny * 4.8f + cos(seq * 1.15f) * 4.0f).coerceIn(-8.0f, 8.0f)
             val roll = (sin(seq * 0.95f) * 4.8f - nx * 2.0f).coerceIn(-6.0f, 6.0f)
-            placed += ZoomWord(layout, sub, center, unit.startMs, over, maxScale, tiltX, tiltY, roll)
+            placed += ZoomWord(layout, sub, center, starCenter, unit.startMs, over, maxScale, tiltX, tiltY, roll)
             cursorX += ww + hGap
         }
         rowTop += rowH + vGap
@@ -267,7 +287,11 @@ internal fun ZoomLyrics(
         val density = LocalDensity.current
         val entries = remember(lines) { prepareEntries(lines) }
         val figures = remember(entries, w, h, japanese, latinFirst, density) { HashMap<Int, ZoomFigure>(entries.size) }
-        val glowSprite = remember(density) { makeZoomGlow(density) }
+        val dust = remember(w, h) {
+            val rnd = Random(2026)
+            List(150) { Dust(rnd.nextFloat() * w, rnd.nextFloat() * h, 0.6f + rnd.nextFloat() * 1.2f, 0.08f + rnd.nextFloat() * 0.32f, rnd.nextFloat() * 6.28f) }
+        }
+        val sprites = remember(density) { makeZoomSprites(density) }
         val latestPosition by rememberUpdatedState(positionNow)
         val isPlaying by rememberUpdatedState(playing)
         val lyricClock = remember(entries) { LyricClock() }
@@ -278,6 +302,7 @@ internal fun ZoomLyrics(
         val tiltY = remember(entries) { FluidValue(0f, ZoomCamAngleSpring, unit = 1f / 40f) }
         val roll = remember(entries) { FluidValue(0f, ZoomCamAngleSpring, unit = 1f / 40f) }
         var frame by remember { mutableLongStateOf(0L) }
+        var seconds by remember { mutableFloatStateOf(0f) }
 
         LaunchedEffect(entries, w, h, japanese, latinFirst, reduce) {
             if (entries.isEmpty()) return@LaunchedEffect
@@ -289,6 +314,7 @@ internal fun ZoomLyrics(
                 val tMs = lyricClock.update(now, latestPosition(), playingNow)
                 val dt = ((now - last) / 1e9f).coerceIn(0f, 0.05f)
                 last = now
+                if (playingNow) seconds += dt
                 val current = entries.indexOfLast { it.start <= tMs }.coerceAtLeast(0)
                 if (current != preparedFor) {
                     preparedFor = current
@@ -304,7 +330,9 @@ internal fun ZoomLyrics(
                 val wordIdx = fig?.words?.indexOfLast { it.start <= tMs }?.coerceAtLeast(0) ?: 0
                 val word = fig?.words?.getOrNull(wordIdx)
                 val singingNow = fig != null && word != null && tMs >= fig.start && tMs < word.over && tMs < fig.end
-                val targetPos = if (singingNow && word != null) word.center * 0.78f else Offset.Zero
+                val targetPos = if (singingNow && word != null) {
+                    Offset(word.center.x, (word.center.y * 3f + word.starCenter.y) / 4f) * 0.78f
+                } else Offset.Zero
                 val wordBloom = if (singingNow && word != null) WordInSpring.zoomProgress(tMs - word.start) else 0f
                 val targetZoom = if (singingNow) 1.12f + 0.12f * wordBloom else 0.96f
                 val zoomEngage = ((camZoom.value - 0.96f) / 0.24f).coerceIn(0.35f, 1f)
@@ -335,6 +363,20 @@ internal fun ZoomLyrics(
                 val posRest = hypot(camPos.velocity.x, camPos.velocity.y) < 0.8f && hypot(camPos.value.x - targetPos.x, camPos.value.y - targetPos.y) < 0.5f
                 val allRest = reduce || (posRest && camZoom.resting && tiltX.resting && tiltY.resting && roll.resting)
                 if (!playingNow && allRest) delay(64L)
+            }
+        }
+
+        // Distant background stars fill the frame edge-to-edge without clipping during 3D tilts.
+        Canvas(Modifier.fillMaxSize()) {
+            @Suppress("UNUSED_EXPRESSION")
+            frame
+            if (size.width <= 0f || size.height <= 0f) return@Canvas
+            val cam = camPos.value
+            dust.forEach { d ->
+                val px = ((d.x - cam.x * 0.25f) % size.width + size.width) % size.width
+                val py = ((d.y - cam.y * 0.25f) % size.height + size.height) % size.height
+                val twinkle = if (reduce) 0.75f else 0.62f + 0.38f * sin(seconds * 0.9f + d.phase)
+                drawCircle(Color.White.copy(alpha = d.a * twinkle), radius = d.r, center = Offset(px, py))
             }
         }
 
@@ -374,7 +416,7 @@ internal fun ZoomLyrics(
                             val prevScale = 1f - 0.18f * gone
                             val prevOrigin = focus - cam + Offset(0f, -recededShift * gone)
                             scale(prevScale, prevScale, pivot = focus) {
-                                drawZoomFigure(prev, t, prevAlpha, prevOrigin, reduce, glowSprite)
+                                drawZoomFigure(prev, t, prevAlpha, prevOrigin, reduce, sprites)
                             }
                         }
                     }
@@ -385,7 +427,7 @@ internal fun ZoomLyrics(
                     val curScale = 0.92f + 0.08f * enter
                     val origin = focus - cam
                     scale(curScale, curScale, pivot = focus) {
-                        drawZoomFigure(cur, t, enter.coerceIn(0f, 1f), origin, reduce, glowSprite)
+                        drawZoomFigure(cur, t, enter.coerceIn(0f, 1f), origin, reduce, sprites)
                     }
                 }
             }
@@ -399,11 +441,56 @@ private fun DrawScope.drawZoomFigure(
     lineAlpha: Float,
     origin: Offset,
     reduce: Boolean,
-    glowSprite: ImageBitmap,
+    sprites: ZoomSprites,
 ) {
     val subGap = 4.dp.toPx()
     val restScale = 0.78f
     val upcomingScale = 0.80f
+
+    // Constellation hairlines drawing star-to-star as each sung word arrives.
+    val shownStars = fig.words.count { it.start <= t }
+    val glowWidth = 6.dp.toPx()
+    val lineWidth = 1.1.dp.toPx()
+    for (j in 1 until shownStars) {
+        val a = origin + fig.words[j - 1].starCenter
+        val b = origin + fig.words[j].starCenter
+        val reach = if (reduce) 1f else LineDrawSpring.zoomProgress(t - fig.words[j].start)
+        val end = a + (b - a) * reach
+        drawLine(Color.White.copy(alpha = 0.08f * lineAlpha), a, end, strokeWidth = glowWidth, cap = StrokeCap.Round)
+        drawLine(Color.White.copy(alpha = 0.52f * lineAlpha), a, end, strokeWidth = lineWidth, cap = StrokeCap.Round)
+    }
+
+    // Word stars anchored beneath each word (hint specks ahead, blooming light crosses when sung, settled stars after).
+    fig.words.forEach { w ->
+        val starAt = origin + w.starCenter
+        val singing = t >= w.start && t < w.over
+        when {
+            t < w.start -> {
+                stampGlow(sprites.cross, starAt, 10.dp.toPx(), 0.16f * lineAlpha)
+            }
+            singing -> {
+                val since = t - w.start
+                val p = WordInSpring.zoomProgress(since)
+                val bloom = StarBloomSpring.zoomProgress(since)
+                if (!reduce) {
+                    stampGlow(sprites.glow, starAt, 165.dp.toPx(), 0.085f * p * lineAlpha)
+                }
+                val crossExtent = if (reduce) 22.dp.toPx() else 42.dp.toPx() * (1.42f - 0.42f * bloom)
+                stampGlow(sprites.cross, starAt, crossExtent, 1f * lineAlpha)
+            }
+            else -> {
+                val held = (w.over - w.start).toDouble()
+                val bloomAtOver = StarBloomSpring.zoomProgress(held)
+                val crossAtOver = if (reduce) 22.dp.toPx() else 42.dp.toPx() * (1.42f - 0.42f * bloomAtOver)
+                val out = WordOutSpring.zoomProgress(t - w.over)
+                val crossExtent = crossAtOver + (17.dp.toPx() - crossAtOver) * out
+                val crossAlpha = (1f + (0.68f - 1f) * out) * lineAlpha
+                stampGlow(sprites.cross, starAt, crossExtent, crossAlpha)
+            }
+        }
+    }
+
+    // Zooming words: active word glides smoothly up with glow halo, then zooms smoothly back out.
     fig.words.forEach { w ->
         val at = origin + w.center
         val singing = t >= w.start && t < w.over
@@ -424,7 +511,7 @@ private fun DrawScope.drawZoomFigure(
                 val base = if (reduce) 1f else upcomingScale
                 wordScale = base + (targetMax - base) * p
                 wordAlpha = (0.24f + 0.76f * p) * lineAlpha
-                glowAlpha = if (reduce) 0f else 0.24f * p * lineAlpha
+                glowAlpha = if (reduce) 0f else 0.28f * p * lineAlpha
                 lift = if (reduce) 0f else (1f - p) * 4.dp.toPx()
             }
             else -> {
@@ -438,8 +525,8 @@ private fun DrawScope.drawZoomFigure(
                 val out = WordOutSpring.zoomProgress(t - w.over)
                 val endScale = if (reduce) 1f else restScale
                 wordScale = scaleAtOver + (endScale - scaleAtOver) * out
-                wordAlpha = (alphaAtOver + (0.30f - alphaAtOver) * out) * lineAlpha
-                glowAlpha = if (reduce) 0f else 0.24f * peak * (1f - out) * lineAlpha
+                wordAlpha = (alphaAtOver + (0.34f - alphaAtOver) * out) * lineAlpha
+                glowAlpha = if (reduce) 0f else 0.28f * peak * (1f - out) * lineAlpha
                 lift = liftAtOver * (1f - out)
             }
         }
@@ -448,11 +535,10 @@ private fun DrawScope.drawZoomFigure(
         val mainW = w.layout.size.width.toFloat()
         val totalH = mainH + (w.reading?.let { subGap + it.size.height } ?: 0f)
         val shifted = at + Offset(0f, lift)
-        val dark = Ink.dark
         scale(wordScale, wordScale, pivot = shifted) {
-            if (dark && glowAlpha > 0.004f) {
+            if (!reduce && glowAlpha > 0.004f) {
                 stampGlow(
-                    glowSprite,
+                    sprites.glow,
                     shifted,
                     mainH * 2.5f,
                     glowAlpha,
@@ -460,11 +546,11 @@ private fun DrawScope.drawZoomFigure(
                 )
             }
             val mainTopLeft = shifted + Offset(-mainW / 2f, -totalH / 2f)
-            drawText(w.layout, color = Ink.White, topLeft = mainTopLeft, alpha = wordAlpha)
+            drawText(w.layout, color = Color.White, topLeft = mainTopLeft, alpha = wordAlpha)
             w.reading?.let { sub ->
                 drawText(
                     sub,
-                    color = Ink.Grey,
+                    color = Color(0xFF9A9AA0),
                     topLeft = shifted + Offset(-sub.size.width / 2f, -totalH / 2f + mainH + subGap),
                     alpha = wordAlpha * 0.85f,
                 )

@@ -10,16 +10,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [3.2.1] - 2026-12-27
 
 ### Added
-- **Dark & Light mode toggle:** added an *Appearance* section in Settings between *Software update* and *Privacy* with a *Dark mode* switch (on by default; off switches the UI, frosted glass surfaces, ambient mesh, system bars, and lyric views to a crisp light paper palette, while star Constellations and Continuous Line stay on a night canvas).
-- **Zoom lyrics style:** a fourth mode in Settings (*How lyrics are drawn* → *Zoom*) that focuses word by word with no constellation lines or stars—zooming in on the sung word with a 3D camera angle shift and zooming it back out smoothly once finished.
-- **YouTube & YouTube Music playlist link import:** Library → Import now accepts public `youtube.com` and `music.youtube.com` playlist URLs across all pages, with `ytInitialData` HTML fallback when YouTube Music hides non-music uploads from a playlist.
+- **Dark & Light mode toggle:** added an *Appearance* section in Settings between *Software update* and *Privacy* with a *Dark mode* switch (on by default; off switches every screen, cached room, frosted sheet, backdrop veil, toggle, ambient mesh, system bar, and lyric view to a crisp light paper palette via `LocalDarkMode`, while Constellations and Continuous Line stay on a night canvas).
+- **YouTube & YouTube Music playlist link import:** Library → Import now accepts public `youtube.com` and `music.youtube.com` playlist URLs across all pages, with `ytInitialData` HTML fallback and consent/locale headers when YouTube Music hides non-music uploads from a playlist.
 
 ### Changed
-- **Constellations lyrics camera:** tracks each arriving word smoothly, zooms in onto the word as it sings, and shifts 3D camera perspective angles (`tiltX`, `tiltY`, `roll`) in sync with word zoom.
+- **Constellations merged with Zoom lyrics:** keeps word-by-word zooming, smooth zoom-out settling, and 3D camera panning/tilting (`tiltX`, `tiltY`, `roll`) while restoring Constellations' twinkling dust starfield, blooming light-cross stars, and animated glowing hairlines connecting each word star-to-star.
 
 ### Fixed
-- **Spotify, CSV, and YouTube playlist import accuracy:** fixed `Finder` skipping mixed `search` whenever `searchSongs` returned a non-null empty/unmatched page, added page-2 search lookup and cleaned fallback queries, handled `- From "..."` soundtrack attributions, hyphenated duos, dotted initials, pipe-separated label uploads, unavailable linked-video fallback, and `(Official Video)` fallback when studio audio isn't present.
-- **Full YouTube playlist loading & creation:** background pagination on `PlaylistScreen` loads all tracks past the first 100 immediately, `YouTubeMusicParser` handles `sectionListRenderer`/`sectionListContinuation` continuations, and `YouTubeMusic.createPlaylist` chunks playlists over 100 tracks.
+- **Dark & Light mode live switching:** propagated `LocalDarkMode` across `Shell`, `Pages`, `GlassHost`, `FrostedBackdrop`, `BackdropVeil`, cards, sheets, toggles, `Sleeve`, `Search`, and `QuickPicks` frost layers so switching themes updates already-mounted screens immediately with high contrast.
+- **Spotify, CSV, and YouTube playlist import accuracy & completeness:** fixed `Finder` skipping mixed `search` and added fallback query expansion + page-2 search lookup; handled apostrophe contractions, `Radio Edit`/`Single Edit` fallbacks, unbracketed video labels, tight colons (`Artist: Title`), `- From "..."` soundtrack attributions, hyphenated duos, dotted initials, pipe-separated label uploads, unavailable linked-video fallback, and playlist pagination retries.
+- **Full YouTube playlist loading & creation:** background pagination on `PlaylistScreen` retries transient errors and loads all tracks past the first 100 immediately, `YouTubeMusicParser` handles `sectionListRenderer`/`sectionListContinuation` continuations, and `YouTubeMusic.createPlaylist` chunks playlists over 100 tracks.
 - **Constellations smoothness:** replaced raw player timestamp snaps with `LyricClock` display-frame smoothing, tuned springs to eliminate bounce/overshoot, carried exit scale/height cleanly into settling, and fixed the mid-song opening sweep jump.
 
 ## [3.2.0] - 2026-12-25

@@ -43,6 +43,7 @@ import app.aether.core.designsystem.component.SectionHeading
 import app.aether.core.designsystem.component.Txt
 import app.aether.core.designsystem.glass.LocalReduceMotion
 import app.aether.core.designsystem.theme.Ink
+import app.aether.core.designsystem.theme.LocalDarkMode
 import app.aether.core.designsystem.theme.Space
 import app.aether.core.designsystem.theme.Type
 import app.aether.core.model.songCount
@@ -100,6 +101,8 @@ private class HomeMore(val anchor: String?, val sections: List<FeedSection>, val
 /** Listen: the day's music, as an editorial front page. */
 @Composable
 fun HomeScreen() {
+    @Suppress("UNUSED_VARIABLE")
+    val dark = LocalDarkMode.current
     val container = LocalContainer.current
     val actions = LocalActions.current
     val source = container.sources.primary
@@ -272,7 +275,7 @@ private fun Masthead(modifier: Modifier = Modifier, onScreen: () -> Boolean, scr
 
     val window = with(LocalDensity.current) { LocalWindowInfo.current.containerSize.height.toDp() }
     val height = (window * (438f / 911f)).coerceIn(300.dp, 500.dp)
-    val dark = Ink.dark
+    val dark = LocalDarkMode.current
     Box(modifier.fillMaxWidth().height(height)) {
         Box(
             Modifier

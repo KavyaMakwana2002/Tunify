@@ -59,6 +59,7 @@ import app.aether.core.designsystem.glass.liquidGlass
 import app.aether.core.designsystem.theme.Corners
 import app.aether.core.designsystem.theme.FluidSpring
 import app.aether.core.designsystem.theme.Ink
+import app.aether.core.designsystem.theme.LocalDarkMode
 import app.aether.core.designsystem.theme.Motion
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
@@ -347,7 +348,10 @@ fun rememberSheetScroll(state: DragState, pullsFirst: () -> Boolean = { false })
  * a touch closes what it's on.
  */
 @Composable
-fun Grabber(state: DragState, modifier: Modifier = Modifier, label: String = "Close", touchHeight: Dp = 28.dp, barColor: Color = Ink.White.copy(alpha = 0.34f)) {
+fun Grabber(state: DragState, modifier: Modifier = Modifier, label: String = "Close", touchHeight: Dp = 28.dp, barColor: Color = Color.Unspecified) {
+    @Suppress("UNUSED_VARIABLE")
+    val dark = LocalDarkMode.current
+    val resolvedBar = if (barColor == Color.Unspecified) Ink.White.copy(alpha = 0.34f) else barColor
     Box(
         modifier
             .size(72.dp, touchHeight)
@@ -379,7 +383,7 @@ fun Grabber(state: DragState, modifier: Modifier = Modifier, label: String = "Cl
                     scaleX = k
                 }
                 .clip(Corners.Pill)
-                .background(barColor),
+                .background(resolvedBar),
         )
     }
 }
@@ -391,6 +395,7 @@ fun Grabber(state: DragState, modifier: Modifier = Modifier, label: String = "Cl
  */
 @Composable
 fun DragSheet(state: DragState, height: Dp = 620.dp, onClosed: () -> Unit = {}, content: @Composable ColumnScope.() -> Unit) {
+    val dark = LocalDarkMode.current
     val closed by rememberUpdatedState(onClosed)
     val density = LocalDensity.current
     LaunchedEffect(state) {
@@ -415,7 +420,7 @@ fun DragSheet(state: DragState, height: Dp = 620.dp, onClosed: () -> Unit = {}, 
                     val p = state.value.coerceIn(0f, 1f)
                     if (p > 0.001f) {
                         val top = size.height - p * travelPx + corner
-                        drawRect(Color.Black.copy(alpha = (if (Ink.dark) 0.6f else 0.32f) * p), size = androidx.compose.ui.geometry.Size(size.width, top.coerceIn(0f, size.height)))
+                        drawRect(Color.Black.copy(alpha = (if (dark && Ink.dark) 0.6f else 0.24f) * p), size = androidx.compose.ui.geometry.Size(size.width, top.coerceIn(0f, size.height)))
                     }
                 }
                 .pointerInput(state) { detectTapGestures { state.hide() } },

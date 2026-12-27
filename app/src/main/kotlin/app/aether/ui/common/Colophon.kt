@@ -25,6 +25,7 @@ import app.aether.R
 import app.aether.core.designsystem.component.LightCross
 import app.aether.core.designsystem.component.Txt
 import app.aether.core.designsystem.theme.Ink
+import app.aether.core.designsystem.theme.LocalDarkMode
 import app.aether.core.designsystem.theme.Type
 
 /**
@@ -35,6 +36,8 @@ import app.aether.core.designsystem.theme.Type
  */
 @Composable
 fun Colophon(modifier: Modifier = Modifier) {
+    @Suppress("UNUSED_VARIABLE")
+    val dark = LocalDarkMode.current
     Column(modifier.fillMaxWidth().padding(top = 96.dp), horizontalAlignment = Alignment.CenterHorizontally) {
         LightCross(size = 48.dp, intensity = 0.7f)
         Spacer(Modifier.height(14.dp))

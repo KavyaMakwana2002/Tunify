@@ -57,6 +57,7 @@ import app.aether.core.designsystem.glass.liquidTouch
 import app.aether.core.designsystem.glass.rememberLiquidState
 import app.aether.core.designsystem.theme.Corners
 import app.aether.core.designsystem.theme.Ink
+import app.aether.core.designsystem.theme.LocalDarkMode
 import app.aether.core.designsystem.theme.Motion
 import app.aether.core.designsystem.theme.retained
 import app.aether.core.designsystem.theme.Type
@@ -93,13 +94,14 @@ import kotlin.math.abs
 fun Modifier.litDrop(shape: Shape, amount: () -> Float): Modifier = this.drawWithCache {
     val outline = shape.createOutline(size, layoutDirection, this)
     val path = Path().apply { addOutline(outline) }
-    val fill = Brush.verticalGradient(listOf(Ink.White.copy(alpha = 0.20f), Ink.White.copy(alpha = 0.11f)))
     onDrawBehind {
         val a = amount().coerceIn(0f, 1f)
         if (a > 0.004f) {
+            val dark = Ink.dark
+            val fill = Brush.verticalGradient(listOf(Ink.White.copy(alpha = if (dark) 0.20f else 0.10f), Ink.White.copy(alpha = if (dark) 0.11f else 0.05f)))
             drawOutline(outline, fill, alpha = a)
             // Its edge is the dragged selector's: a lens's rim, light gathered inside it.
-            drawLensRim(path, a * 1.1f)
+            drawLensRim(path, a * 1.1f, dark = dark)
         }
     }
 }
@@ -116,6 +118,8 @@ fun GlassPill(
     @Suppress("UNUSED_PARAMETER") live: Boolean = false,
     small: Boolean = false,
 ) {
+    @Suppress("UNUSED_VARIABLE")
+    val dark = LocalDarkMode.current
     val liquid = rememberLiquidState()
     val haptics = LocalHaptics.current
     val reduce = LocalReduceMotion.current
@@ -158,6 +162,8 @@ fun GlassCircle(
     iconModifier: Modifier = Modifier,
     backdrop: Backdrop? = LocalGlassBackdrop.current,
 ) {
+    @Suppress("UNUSED_VARIABLE")
+    val dark = LocalDarkMode.current
     val liquid = rememberLiquidState()
     val haptics = LocalHaptics.current
     val glow by animateFloatAsState(if (lit) 1f else 0f, Motion.snappy(), label = "lit")
@@ -181,6 +187,8 @@ fun GlassCircle(
  */
 @Composable
 fun GlassSegments(options: List<String>, selected: Int, onSelect: (Int) -> Unit, modifier: Modifier = Modifier) {
+    @Suppress("UNUSED_VARIABLE")
+    val dark = LocalDarkMode.current
     val haptics = LocalHaptics.current
     val reduce = LocalReduceMotion.current
     val scope = rememberCoroutineScope()
@@ -342,6 +350,8 @@ private fun Modifier.goesOnPast(scroll: ScrollState): Modifier = this
  */
 @Composable
 fun GlassPanel(modifier: Modifier = Modifier, frost: Artwork? = null, content: @Composable ColumnScope.() -> Unit) {
+    @Suppress("UNUSED_VARIABLE")
+    val dark = LocalDarkMode.current
     if (frost == null) {
         Column(modifier.fillMaxWidth().liquidGlass(Corners.Large, GlassWeight.Pane).padding(horizontal = 16.dp, vertical = 6.dp), content = content)
         return
@@ -354,6 +364,8 @@ fun GlassPanel(modifier: Modifier = Modifier, frost: Artwork? = null, content: @
 
 @Composable
 fun PanelDivider() {
+    @Suppress("UNUSED_VARIABLE")
+    val dark = LocalDarkMode.current
     Box(Modifier.fillMaxWidth().padding(start = 60.dp).height(0.5.dp).background(Ink.Hairline))
 }
 
@@ -362,5 +374,8 @@ fun PanelDivider() {
  * can be touched, and a label in a capsule looked just like the key beside it.
  */
 @Composable
-fun Strapline(text: String, modifier: Modifier = Modifier, color: Color = Ink.Grey) =
-    Txt(text, Type.Label, modifier, color = color, align = TextAlign.Center, upper = true)
+fun Strapline(text: String, modifier: Modifier = Modifier, color: Color = Color.Unspecified) {
+    @Suppress("UNUSED_VARIABLE")
+    val dark = LocalDarkMode.current
+    Txt(text, Type.Label, modifier, color = if (color == Color.Unspecified) Ink.Grey else color, align = TextAlign.Center, upper = true)
+}

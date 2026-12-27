@@ -17,6 +17,7 @@ import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.IntSize
 import app.aether.core.designsystem.glass.backdrop.Backdrop
 import app.aether.core.designsystem.glass.backdrop.internal.InverseLayerScope
+import app.aether.core.designsystem.theme.Ink
 
 /*
  * Tunify addition to the vendored Backdrop library.
@@ -43,6 +44,7 @@ class FrostedBackdrop(
     override val isCoordinatesDependent: Boolean = true
 
     private var recordedFor: IntSize = IntSize.Zero
+    private var recordedDark: Boolean = Ink.dark
     private var inverseLayerScope: InverseLayerScope? = null
 
     override fun DrawScope.drawBackdrop(
@@ -54,9 +56,9 @@ class FrostedBackdrop(
         val layerCoordinates = source.layerCoordinates ?: return
         val plane = layerCoordinates.size
         if (plane.width <= 0 || plane.height <= 0) return
-        // Recorded once per size: it only says "the plane, smaller, blurred", so it never needs
-        // recording again for the plane's own changes; Android re-renders it when the plane changes.
-        if (plane != recordedFor) {
+        val dark = Ink.dark
+        // Recorded once per size & theme polarity: re-renders cleanly on dark/light switch.
+        if (plane != recordedFor || dark != recordedDark) {
             val small = IntSize((plane.width * scale).toInt().coerceAtLeast(1), (plane.height * scale).toInt().coerceAtLeast(1))
             val r = (radiusPx * scale).coerceAtLeast(0.5f)
             frost.renderEffect = BlurEffect(r, r, TileMode.Clamp)
@@ -64,6 +66,7 @@ class FrostedBackdrop(
                 scale(scale, pivot = Offset.Zero) { drawLayer(source.graphicsLayer) }
             }
             recordedFor = plane
+            recordedDark = dark
         }
         withTransform({
             if (layerBlock != null) {

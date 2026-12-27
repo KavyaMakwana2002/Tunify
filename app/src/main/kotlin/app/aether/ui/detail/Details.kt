@@ -48,6 +48,7 @@ import app.aether.core.designsystem.component.Notice
 import app.aether.core.designsystem.component.Txt
 import app.aether.core.designsystem.component.quietClick
 import app.aether.core.designsystem.theme.Ink
+import app.aether.core.designsystem.theme.LocalDarkMode
 import app.aether.core.designsystem.theme.Type
 import app.aether.core.model.songCount
 import app.aether.core.model.AlbumPage
@@ -98,6 +99,8 @@ fun BackLine() {
 
 @Composable
 fun AlbumScreen(id: MediaId) {
+    @Suppress("UNUSED_VARIABLE")
+    val dark = LocalDarkMode.current
     val container = LocalContainer.current
     val actions = LocalActions.current
     val scope = rememberCoroutineScope()
@@ -159,6 +162,8 @@ private const val WishToldMs = 450L
  */
 @Composable
 fun PlaylistScreen(id: MediaId) {
+    @Suppress("UNUSED_VARIABLE")
+    val dark = LocalDarkMode.current
     val container = LocalContainer.current
     val actions = LocalActions.current
     val scope = rememberCoroutineScope()
@@ -180,7 +185,11 @@ fun PlaylistScreen(id: MediaId) {
             next = null
             return@LaunchedEffect
         }
-        val r = source.tracksMore(token)
+        var r = source.tracksMore(token)
+        if (r is Outcome.Err) {
+            delay(600)
+            r = source.tracksMore(token)
+        }
         if (r is Outcome.Ok) {
             more += r.value.items
             next = r.value.next
@@ -282,6 +291,8 @@ private fun Description(text: String) {
 
 @Composable
 fun ArtistScreen(id: MediaId) {
+    @Suppress("UNUSED_VARIABLE")
+    val dark = LocalDarkMode.current
     val container = LocalContainer.current
     val actions = LocalActions.current
     val scope = rememberCoroutineScope()
@@ -341,6 +352,8 @@ fun BrowseScreen(destination: Destination, title: String?) {
 
 @Composable
 private fun FeedPage(title: String?, load: Load<Feed>, retry: () -> Unit, whole: Boolean = false, extra: (@Composable () -> Unit)? = null) {
+    @Suppress("UNUSED_VARIABLE")
+    val dark = LocalDarkMode.current
     val staged = rememberStagedRows(load is Load.Ready)
     LazyColumn(Modifier.fillMaxSize(), state = rememberPageListState(), contentPadding = PaddingValues(bottom = 0.dp)) {
         item { BackLine() }
@@ -421,6 +434,8 @@ fun ChartsScreen() {
 
 @Composable
 fun MoodsScreen() {
+    @Suppress("UNUSED_VARIABLE")
+    val dark = LocalDarkMode.current
     val container = LocalContainer.current
     val (load, retry) = rememberLoad("moods") { container.sources.primary.moods() }
     val staged = rememberStagedRows(load is Load.Ready)

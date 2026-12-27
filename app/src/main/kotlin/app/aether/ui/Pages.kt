@@ -80,6 +80,7 @@ import app.aether.core.designsystem.motion.Landing
 import app.aether.core.designsystem.motion.anchor
 import app.aether.core.designsystem.theme.FluidSpring
 import app.aether.core.designsystem.theme.Ink
+import app.aether.core.designsystem.theme.LocalDarkMode
 import app.aether.core.model.Artwork
 import app.aether.ui.detail.AlbumScreen
 import app.aether.ui.detail.ArtistScreen
@@ -336,6 +337,7 @@ private fun Page(
     val settled = remember(page, tab) { { !hidden() && !nav.rail.moving && nav.pagesOf(tab).none { it.slide.isRunning } } }
     // Wholly covered by a page that has landed over it, it waits out of sight.
     val waitingNow by remember(page, over) { derivedStateOf { page.phase == PagePhase.Kept || anyLanded(over) } }
+    val dark = LocalDarkMode.current
     // The shadow along its leading edge, drawn beside the page rather than in it, so that the page's
     // picture holds only the page. There only while it's on its way.
     if (!root) Spacer(
@@ -351,7 +353,7 @@ private fun Page(
             .drawBehind {
                 val w = 26.dp.toPx()
                 drawRect(
-                    Brush.horizontalGradient(listOf(Color.Transparent, Color.Black.copy(alpha = 0.6f)), startX = -w, endX = 0f),
+                    Brush.horizontalGradient(listOf(Color.Transparent, Color.Black.copy(alpha = if (dark) 0.6f else 0.16f)), startX = -w, endX = 0f),
                     topLeft = Offset(-w, 0f),
                     size = Size(w, size.height),
                 )
@@ -389,7 +391,7 @@ private fun Page(
             .graphicsLayer {
                 val covered = coverBy(over)
                 translationX = (page.slide.value - covered / 3f) * size.width
-                alpha = CoveredDim * covered
+                alpha = (if (dark) CoveredDim else LightCoveredDim) * covered
                 compositingStrategy = CompositingStrategy.ModulateAlpha
             }
             .background(Color.Black),
@@ -401,6 +403,7 @@ private val PageFade = FluidSpring(0.3f, 1f)
 
 /** How dark a page is once one has come all the way over it. */
 private const val CoveredDim = 0.6f
+private const val LightCoveredDim = 0.22f
 
 /**
  * How covered a page is by [over], the pages above it: 0 bare, 1 hidden. Each covers as much as it has
@@ -498,6 +501,8 @@ internal fun displayCornerRadius(view: View): Float {
 
 @Composable
 private fun Screen(route: Route) {
+    @Suppress("UNUSED_VARIABLE")
+    val dark = LocalDarkMode.current
     when (route) {
         Route.Home -> HomeScreen()
         Route.Search -> SearchScreen()

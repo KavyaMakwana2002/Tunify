@@ -41,6 +41,7 @@ import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -364,7 +365,14 @@ class Transfer(
             var pages = 0
             while (token != null && pages < MAX_PLAYLIST_PAGES) {
                 pages++
-                when (val more = source.tracksMore(token)) {
+                var more = source.tracksMore(token)
+                var retry = 0
+                while (more is Outcome.Err && retry < 2) {
+                    retry++
+                    delay(350L * retry)
+                    more = source.tracksMore(token)
+                }
+                when (more) {
                     is Outcome.Ok -> {
                         ytmTracks += more.value.items
                         token = more.value.next
@@ -395,12 +403,13 @@ class Transfer(
         val needsWebFallback = first !is Outcome.Ok ||
             ytmItems.isEmpty() ||
             (expectedCount != null && ytmItems.size < expectedCount) ||
-            (!originalInput.contains("music.youtube.com", ignoreCase = true) && (id.startsWith("PL") || id.startsWith("UU") || id.startsWith("FL")))
+            id.startsWith("PL") || id.startsWith("UU") || id.startsWith("FL") || id.startsWith("OLAK")
 
         val htmlItems = ArrayList<ImportItem>()
         var htmlTitle: String? = null
         if (needsWebFallback) {
-            val page = (fetch(YouTubeLinks.playlistUrl(id)) as? Page.Ok)?.html?.let(YouTubeLinks::readPlaylistHtml)
+            val page = (fetch(YouTubeLinks.playlistUrl(id), youtubeConsent = true) as? Page.Ok)?.html?.let(YouTubeLinks::readPlaylistHtml)
+                ?: (if (!originalInput.contains("www.youtube.com")) null else (fetch(originalInput, youtubeConsent = true) as? Page.Ok)?.html?.let(YouTubeLinks::readPlaylistHtml))
             if (page != null) {
                 htmlTitle = page.title
                 htmlItems += page.items
@@ -469,6 +478,8 @@ class Transfer(
                 .url(url)
                 .header("User-Agent", UserAgent)
                 .header("Content-Type", "application/json")
+                .header("Accept-Language", "en-US,en;q=0.9")
+                .header("Cookie", "SOCS=CAI")
                 .header("Origin", "https://www.youtube.com")
                 .post(payload.toRequestBody("application/json; charset=utf-8".toMediaType()))
                 .build()
@@ -488,9 +499,15 @@ class Transfer(
     }
 
     /** A public page, asked for as Tunify, read to at most [MAX_PAGE_BYTES]. */
-    private suspend fun fetch(url: String): Page = withContext(Dispatchers.IO) {
+    private suspend fun fetch(url: String, youtubeConsent: Boolean = false): Page = withContext(Dispatchers.IO) {
         try {
-            val request = Request.Builder().url(url).header("User-Agent", UserAgent).header("Accept", "text/html,application/xhtml+xml").build()
+            val builder = Request.Builder()
+                .url(url)
+                .header("User-Agent", UserAgent)
+                .header("Accept", "text/html,application/xhtml+xml")
+                .header("Accept-Language", "en-US,en;q=0.9")
+            if (youtubeConsent) builder.header("Cookie", "SOCS=CAI")
+            val request = builder.build()
             http.newCall(request).execute().use { r ->
                 when {
                     r.code == 404 || r.code == 410 -> Page.Missing

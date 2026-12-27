@@ -35,6 +35,7 @@ import app.aether.core.designsystem.glass.translucent
 import app.aether.core.designsystem.theme.Corners
 import app.aether.core.designsystem.theme.retainedClip
 import app.aether.core.designsystem.theme.Ink
+import app.aether.core.designsystem.theme.LocalDarkMode
 import app.aether.core.designsystem.theme.Space
 import app.aether.core.designsystem.theme.Type
 import app.aether.core.model.Album
@@ -108,6 +109,8 @@ fun TrackRow(
     trailing: (@Composable () -> Unit)? = null,
 ) {
     val haptics = LocalHaptics.current
+    @Suppress("UNUSED_VARIABLE")
+    val dark = LocalDarkMode.current
     Row(
         modifier
             .fillMaxWidth()
@@ -187,6 +190,7 @@ private fun Sleeve(
     onHold: (() -> Unit)? = null,
 ) {
     val haptics = LocalHaptics.current
+    val dark = LocalDarkMode.current
     val picture = rememberPictureState(artwork.url(px), px)
     val shown = picture.arrival()
     val light = rememberPictureState(artwork.url(CoverLight.PX), CoverLight.PX, transformation = CoverLight)
@@ -212,7 +216,6 @@ private fun Sleeve(
                 val glowSize = IntSize(size.width.toInt(), reach * 2)
                 val edge = edgeOf(Corners.Sleeve)
                 val blank = missing && initial == null
-                val dark = Ink.dark
                 onDrawBehind {
                     drawRect(if (dark) Color.Black else Color.White)
                     if (dark) {
@@ -302,7 +305,10 @@ private val InitialStyle = Type.Display.copy(fontSize = 58.sp, lineHeight = 64.s
 
 /** A name on a card: in white, with what's said of it in brackets at its end in grey. */
 @Composable
-fun CaptionName(name: String, style: TextStyle = Type.TitleSmall, modifier: Modifier = Modifier, maxLines: Int = 1, color: Color = Ink.White) {
+fun CaptionName(name: String, style: TextStyle = Type.TitleSmall, modifier: Modifier = Modifier, maxLines: Int = 1, color: Color = Color.Unspecified) {
+    @Suppress("UNUSED_VARIABLE")
+    val dark = LocalDarkMode.current
+    val resolvedColor = if (color == Color.Unspecified) Ink.White else color
     val tail = TailStyle
     val words = remember(name, tail) {
         val shown = name.withoutEmoji()
@@ -312,7 +318,7 @@ fun CaptionName(name: String, style: TextStyle = Type.TitleSmall, modifier: Modi
             if (at < shown.length) withStyle(tail) { append(shown.substring(at).uppercase()) }
         }
     }
-    BasicText(words, style = remember(style) { style.copy(textAlign = TextAlign.Start) }.copy(color = color), modifier = modifier, maxLines = maxLines, overflow = TextOverflow.Ellipsis)
+    BasicText(words, style = remember(style) { style.copy(textAlign = TextAlign.Start) }.copy(color = resolvedColor), modifier = modifier, maxLines = maxLines, overflow = TextOverflow.Ellipsis)
 }
 
 private val TailStyle get() = SpanStyle(color = Ink.Grey, fontWeight = FontWeight.W500)
@@ -435,6 +441,7 @@ fun ArtistCard(artist: Artist, onClick: () -> Unit, modifier: Modifier = Modifie
  */
 @Composable
 fun LinkTile(title: String, picture: String?, onClick: () -> Unit, modifier: Modifier = Modifier) {
+    val dark = LocalDarkMode.current
     val photo = rememberPictureState(picture, TilePicturePx)
     val shown = photo.arrival()
     val touch = remember { MutableInteractionSource() }
@@ -452,7 +459,6 @@ fun LinkTile(title: String, picture: String?, onClick: () -> Unit, modifier: Mod
                 val fromLeft = Brush.horizontalGradient(*TileFade, startX = place.left, endX = place.right)
                 val fromFoot = Brush.verticalGradient(0.5f to Color.Black, 1f to Color.Black.copy(alpha = 0.25f))
                 val edge = edgeOf(Corners.Sleeve)
-                val dark = Ink.dark
                 onDrawBehind {
                     if (print != null) {
                         drawRect(print, place.topLeft, place.size, alpha = shown())
@@ -503,6 +509,8 @@ fun Skeleton(modifier: Modifier) {
  */
 @Composable
 fun SectionHeading(title: String, modifier: Modifier = Modifier, strapline: String? = null, onMore: (() -> Unit)? = null) {
+    @Suppress("UNUSED_VARIABLE")
+    val dark = LocalDarkMode.current
     Column(modifier.fillMaxWidth().padding(horizontal = Space.edge)) {
         if (!strapline.isNullOrBlank()) {
             Txt(strapline, Type.Label, color = Ink.Grey, upper = true)
@@ -526,6 +534,8 @@ private val HeadingMiddle = 8.dp
 /** A message where content would be: why, and what to do. */
 @Composable
 fun Notice(title: String, body: String?, modifier: Modifier = Modifier, action: String? = null, onAction: (() -> Unit)? = null) {
+    @Suppress("UNUSED_VARIABLE")
+    val dark = LocalDarkMode.current
     Column(modifier.fillMaxWidth().padding(horizontal = 40.dp, vertical = 32.dp), horizontalAlignment = Alignment.CenterHorizontally) {
         Txt(title, Type.Display, align = TextAlign.Center)
         if (body != null) {

@@ -42,6 +42,7 @@ import app.aether.core.designsystem.component.Strapline
 import app.aether.core.designsystem.component.Txt
 import app.aether.core.designsystem.component.quietClick
 import app.aether.core.designsystem.theme.Ink
+import app.aether.core.designsystem.theme.LocalDarkMode
 import app.aether.core.designsystem.theme.Type
 import app.aether.core.transfer.ImportFormat
 import app.aether.transfer.Transfer
@@ -61,6 +62,8 @@ import app.aether.ui.common.PaneRule
  */
 @Composable
 fun ImportPane(onClose: () -> Unit) {
+    @Suppress("UNUSED_VARIABLE")
+    val dark = LocalDarkMode.current
     val container = LocalContainer.current
     val actions = LocalActions.current
     val transfer = container.transfer
@@ -264,6 +267,8 @@ private const val MISSING_SHOWN = 60
  */
 @Composable
 fun ExportPane(playlistId: Long, title: String, onClose: () -> Unit) {
+    @Suppress("UNUSED_VARIABLE")
+    val dark = LocalDarkMode.current
     val container = LocalContainer.current
     val actions = LocalActions.current
     val scope = rememberCoroutineScope()

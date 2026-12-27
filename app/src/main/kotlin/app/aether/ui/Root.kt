@@ -45,6 +45,7 @@ import app.aether.core.designsystem.component.LocalHaptics
 import app.aether.core.designsystem.component.Txt
 import app.aether.core.designsystem.glass.LocalReduceMotion
 import app.aether.core.designsystem.theme.Ink
+import app.aether.core.designsystem.theme.LocalDarkMode
 import app.aether.core.designsystem.theme.Motion
 import app.aether.ui.common.LocalContainer
 import app.aether.ui.onboarding.MastheadStyle
@@ -127,6 +128,9 @@ fun AetherRoot(container: Container, playBoot: Boolean, systemReducesMotion: Boo
     val onboarded by container.settings.onboarded.collectAsStateWithLifecycle()
     val simpleGlass by container.settings.simpleGlass.collectAsStateWithLifecycle()
     val darkMode by container.settings.darkMode.collectAsStateWithLifecycle()
+    if (app.aether.core.designsystem.theme.Ink.dark != darkMode) {
+        app.aether.core.designsystem.theme.Ink.dark = darkMode
+    }
     androidx.compose.runtime.SideEffect {
         app.aether.core.designsystem.theme.Ink.dark = darkMode
     }
@@ -194,6 +198,7 @@ fun AetherRoot(container: Container, playBoot: Boolean, systemReducesMotion: Boo
         LocalReduceMotion provides reduce,
         LocalGlassQuality provides if (simpleGlass) GlassQuality.Simple else GlassQuality.Liquid,
         LocalArrival provides arrival,
+        LocalDarkMode provides darkMode,
     ) {
         // No black of its own: the window is already black (the theme), and a second coat was a whole
         // screen painted again on every frame for nothing.

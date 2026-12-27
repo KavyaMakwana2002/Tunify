@@ -31,6 +31,7 @@ import app.aether.core.designsystem.glass.liquidTouch
 import app.aether.core.designsystem.glass.rememberLiquidState
 import app.aether.core.designsystem.theme.Corners
 import app.aether.core.designsystem.theme.Ink
+import app.aether.core.designsystem.theme.LocalDarkMode
 import app.aether.core.designsystem.theme.Type
 import app.aether.core.model.PlaybackState
 import app.aether.core.model.PlaybackStatus
@@ -49,6 +50,8 @@ import app.aether.core.designsystem.component.MarkedLine
  */
 @Composable
 fun MiniPlayer(state: PlaybackState, onOpen: () -> Unit, modifier: Modifier = Modifier, face: Boolean = false) {
+    @Suppress("UNUSED_VARIABLE")
+    val dark = LocalDarkMode.current
     val track = state.current ?: return
     val actions = LocalActions.current
     val haptics = LocalHaptics.current

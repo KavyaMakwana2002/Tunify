@@ -71,6 +71,7 @@ import app.aether.core.designsystem.glass.backdrop.highlight.HighlightElement
 import app.aether.core.designsystem.glass.backdrop.internal.ShapeProvider
 import app.aether.core.designsystem.glass.backdrop.shadow.Shadow
 import app.aether.core.designsystem.theme.Ink
+import app.aether.core.designsystem.theme.LocalDarkMode
 import com.kyant.shapes.RoundedRectangularShape
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
@@ -137,7 +138,8 @@ fun GlassHost(
     val frostLayer = rememberGraphicsLayer()
     val quality = LocalGlassQuality.current
     val density = LocalDensity.current
-    val frosted = remember(backdrop, frostLayer, quality, density) {
+    val dark = LocalDarkMode.current
+    val frosted = remember(backdrop, frostLayer, quality, density, dark) {
         val r = with(density) { (if (quality == GlassQuality.Simple) GlassWeight.Pane.simpleBlurDp else GlassWeight.Pane.blurDp).dp.toPx() }
         FrostedBackdrop(backdrop, frostLayer, SimpleScale, r)
     }
@@ -345,7 +347,7 @@ fun Modifier.liquidGlass(
     val density = LocalDensity.current
     val plane = LocalGlassBackdrop.current
     val frosted = LocalFrostedBackdrop.current
-    val dark = Ink.dark
+    val dark = LocalDarkMode.current
     val resolvedTint = if (tint == Surface && !dark) LightSurface else tint
     // One piece of glass for as long as nothing about it changes. Made again each time what's round it was
     // composed, all of it counted as new: its rim and its shadow were drawn and sent to the GPU again.

@@ -189,6 +189,24 @@ class FinderTest {
             }
         }
         assertEquals("cleanHit", finder(cat3).find(ImportItem("Apna Bana Le - From \"Bhediya\"", listOf("Sachin-Jigar", "Arijit Singh")))?.id?.key)
+
+        val cat4 = Catalogue().apply {
+            pagedAnswer = { q, token ->
+                if (q == "Apna Bana Le" && token?.value == "p2") found(song("cleanP2", "Apna Bana Le", "Arijit Singh"))
+                else if (q == "Apna Bana Le") Outcome.Ok(Page(listOf(song("c1", "Other", "Someone")), PageToken("p2")))
+                else found()
+            }
+        }
+        assertEquals("cleanP2", finder(cat4).find(ImportItem("Apna Bana Le - From \"Bhediya\"", listOf("Sachin-Jigar", "Arijit Singh")))?.id?.key)
+
+        val cat5 = Catalogue().apply {
+            answer = { found(song("nope", "Different", "Someone")) }
+            mixedAnswer = { q ->
+                if (q == "Apna Bana Le Arijit Singh") Outcome.Ok(SearchResults(listOf(song("fbMix", "Apna Bana Le", "Arijit Singh")), emptyList(), null))
+                else Outcome.Ok(SearchResults(emptyList(), emptyList(), null))
+            }
+        }
+        assertEquals("fbMix", finder(cat5).find(ImportItem("Apna Bana Le - From \"Bhediya\"", listOf("Sachin-Jigar", "Arijit Singh")))?.id?.key)
     }
 
     @Test fun `an unavailable linked video falls back to search for a playable version`() = runBlocking {

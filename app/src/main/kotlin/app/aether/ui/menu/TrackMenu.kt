@@ -38,6 +38,7 @@ import app.aether.core.designsystem.component.Txt
 import app.aether.core.designsystem.component.quietClick
 import app.aether.core.designsystem.theme.Corners
 import app.aether.core.designsystem.theme.Ink
+import app.aether.core.designsystem.theme.LocalDarkMode
 import app.aether.core.designsystem.theme.Space
 import app.aether.core.designsystem.theme.Type
 import app.aether.core.model.Track
@@ -78,6 +79,8 @@ import app.aether.core.designsystem.component.MarkedLine
  */
 @Composable
 fun TrackMenu(track: Track, close: () -> Unit, inPlayer: Boolean = false) {
+    @Suppress("UNUSED_VARIABLE")
+    val dark = LocalDarkMode.current
     val context = LocalContext.current
     val shareLink = remember(track.id) { publicTrackLink(track.id) }
     val container = LocalContainer.current

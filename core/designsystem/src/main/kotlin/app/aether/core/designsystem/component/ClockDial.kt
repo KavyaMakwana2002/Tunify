@@ -34,6 +34,7 @@ import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.aether.core.designsystem.theme.Ink
+import app.aether.core.designsystem.theme.LocalDarkMode
 import app.aether.core.designsystem.theme.Type
 import kotlin.math.PI
 import kotlin.math.abs
@@ -85,6 +86,8 @@ fun ClockDial(
     running: Boolean = true,
     window: () -> Pair<Float, Float>? = { null },
 ) {
+    @Suppress("UNUSED_VARIABLE")
+    val dark = LocalDarkMode.current
     val haptics = LocalHaptics.current
     val positionMs = position.value
     val seek by rememberUpdatedState(onSeek)

@@ -86,6 +86,7 @@ class MainActivity : ComponentActivity() {
             isAppearanceLightNavigationBars = !dark
         }
         window.setBackgroundDrawable(android.graphics.drawable.ColorDrawable(if (dark) Color.BLACK else 0xFFF6F6F7.toInt()))
+        if ((application as AetherApp).container.settings.fullScreen.value) applyFullScreen(true)
     }
 
     private fun applyFullScreen(on: Boolean) {

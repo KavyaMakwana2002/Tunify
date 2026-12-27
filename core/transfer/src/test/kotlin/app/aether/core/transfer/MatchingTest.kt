@@ -130,4 +130,13 @@ class MatchingTest {
         assertEquals("song", Matcher.pick(want, listOf(labelVideo, studio))?.id?.key, "studio song always wins when both exist")
         assertNull(Matcher.pick(item("Song", "Artist"), listOf(t("live", "Song (Live) | Label", "Label"))))
     }
+
+    @Test fun `radio edits, apostrophe contractions, unbracketed video labels and tight colons still match`() {
+        assertTrue(Matcher.accepts(item("Don't Start Now", "Dua Lipa", ms = 183_000), t("d1", "Dont Start Now", "Dua Lipa", ms = 183_500)))
+        assertTrue(Matcher.accepts(item("Song", "Artist"), t("r1", "Song (Radio Edit)", "Artist")))
+        assertEquals("r1", Matcher.pick(item("Song (Radio Edit)", "Artist"), listOf(t("st", "Song", "Artist"), t("r1", "Song (Radio Edit)", "Artist")))?.id?.key)
+        assertTrue(Matcher.accepts(item("Kesariya", "Arijit Singh"), t("v1", "Kesariya Full Audio Song", "Arijit Singh", kind = MediaKind.MUSIC_VIDEO)))
+        assertTrue(Matcher.accepts(item("Apna Bana Le", "Arijit Singh"), t("v2", "Arijit Singh: Apna Bana Le Official Video", "T-Series", kind = MediaKind.MUSIC_VIDEO)))
+        assertNull(Matcher.pick(item("Titanium (David Guetta Remix)", "Sia"), listOf(t("other", "Titanium (Alesso Remix)", "Sia"))))
+    }
 }

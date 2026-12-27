@@ -73,6 +73,7 @@ import app.aether.core.designsystem.glass.GlassHost
 import app.aether.core.designsystem.glass.LocalReduceMotion
 import app.aether.core.designsystem.theme.Corners
 import app.aether.core.designsystem.theme.Ink
+import app.aether.core.designsystem.theme.LocalDarkMode
 import app.aether.core.designsystem.theme.Motion
 import app.aether.core.designsystem.theme.Sans
 import app.aether.core.designsystem.theme.Space
@@ -163,6 +164,8 @@ import app.aether.core.designsystem.component.MarkedLine
  */
 @Composable
 fun NowPlaying(player: DragState, onClose: () -> Unit, menu: (@Composable () -> Unit)? = null, window: PlayerWindow? = null) {
+    @Suppress("UNUSED_VARIABLE")
+    val dark = LocalDarkMode.current
     val container = LocalContainer.current
     val actions = LocalActions.current
     val haptics = LocalHaptics.current
@@ -704,6 +707,8 @@ private fun RingControls(
     onMore: () -> Unit,
     pullUp: Modifier,
 ) {
+    @Suppress("UNUSED_VARIABLE")
+    val dark = LocalDarkMode.current
     val actions = LocalActions.current
     val playing = state.pausable
     val keys = listOf(

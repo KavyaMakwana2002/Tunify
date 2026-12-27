@@ -16,6 +16,7 @@ import androidx.compose.ui.node.DelegatableNode
 import androidx.compose.ui.node.DrawModifierNode
 import androidx.compose.ui.node.invalidateDraw
 import androidx.compose.ui.unit.dp
+import app.aether.core.designsystem.theme.Ink
 import app.aether.core.designsystem.theme.Motion
 import kotlinx.coroutines.launch
 import kotlin.math.min
@@ -59,20 +60,24 @@ private class LightNode(private val source: InteractionSource) : Modifier.Node()
         drawContent()
         val a = glow.value
         if (a <= 0.002f || at == Offset.Unspecified) return
+        val dark = Ink.dark
         // Sized to what's pressed: a halo on a key, a pool of light on a row, never a floodlight.
         val r = min(size.maxDimension * 0.6f, size.minDimension * 1.6f) + 24.dp.toPx()
+        val tint = if (dark) Color.White else Color.Black
+        val peak = if (dark) 0.24f else 0.09f
+        val mid = if (dark) 0.08f else 0.03f
         clipRect {
             drawCircle(
                 Brush.radialGradient(
-                    0f to Color.White.copy(alpha = 0.24f * a),
-                    0.4f to Color.White.copy(alpha = 0.08f * a),
+                    0f to tint.copy(alpha = peak * a),
+                    0.4f to tint.copy(alpha = mid * a),
                     1f to Color.Transparent,
                     center = at,
                     radius = r,
                 ),
                 radius = r,
                 center = at,
-                blendMode = BlendMode.Plus,
+                blendMode = if (dark) BlendMode.Plus else BlendMode.SrcOver,
             )
         }
     }

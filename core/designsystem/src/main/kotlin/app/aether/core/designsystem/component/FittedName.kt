@@ -15,6 +15,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.isSpecified
 import app.aether.core.designsystem.theme.Ink
+import app.aether.core.designsystem.theme.LocalDarkMode
 import app.aether.core.model.withoutEmoji
 
 /**
@@ -29,7 +30,7 @@ fun FittedName(
     text: String,
     style: TextStyle,
     modifier: Modifier = Modifier,
-    color: Color = Ink.White,
+    color: Color = Color.Unspecified,
     align: TextAlign = TextAlign.Center,
     maxLines: Int = 3,
     /** How small, of its full size, a name may get to stay on one line. */
@@ -37,6 +38,9 @@ fun FittedName(
     /** The largest, of its full size, a name over several lines is set. */
     severalLinesMost: Float = NameFit.SEVERAL_LINES_MOST,
 ) {
+    @Suppress("UNUSED_VARIABLE")
+    val dark = LocalDarkMode.current
+    val resolvedColor = if (color == Color.Unspecified) Ink.White else color
     val shown = remember(text) { text.withoutEmoji().trim() }
     val measurer = rememberTextMeasurer()
     val base = remember(style) { style.copy(lineBreak = LineBreak.Heading) }
@@ -63,7 +67,7 @@ fun FittedName(
             ) { scale -> measurer.measure(shown, base.scaled(scale), constraints = Constraints(maxWidth = room)).lineCount }
             base.scaled(k)
         }
-        BasicText(shown, style = fitted.copy(color = color, textAlign = align), maxLines = maxLines, overflow = TextOverflow.Ellipsis)
+        BasicText(shown, style = fitted.copy(color = resolvedColor, textAlign = align), maxLines = maxLines, overflow = TextOverflow.Ellipsis)
     }
 }
 

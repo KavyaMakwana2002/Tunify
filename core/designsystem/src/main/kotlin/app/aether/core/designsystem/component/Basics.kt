@@ -13,6 +13,7 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import app.aether.core.designsystem.theme.Ink
+import app.aether.core.designsystem.theme.LocalDarkMode
 import app.aether.core.model.withoutEmoji
 
 /** Text in Tunify's voice: no Material, colour always chosen. */
@@ -21,18 +22,21 @@ fun Txt(
     text: String,
     style: TextStyle,
     modifier: Modifier = Modifier,
-    color: Color = Ink.White,
+    color: Color = Color.Unspecified,
     align: TextAlign? = null,
     maxLines: Int = Int.MAX_VALUE,
     upper: Boolean = false,
     minLines: Int = 1,
 ) {
+    @Suppress("UNUSED_VARIABLE")
+    val dark = LocalDarkMode.current
+    val resolved = if (color == Color.Unspecified) Ink.White else color
     // A style asking for capitals' forms (`case`) is set in capitals.
     val caps = upper || style.fontFeatureSettings?.contains("case") == true
     BasicText(
         text = text.withoutEmoji().let { if (caps) it.uppercase() else it },
         modifier = modifier,
-        style = style.copy(color = color, textAlign = align ?: style.textAlign),
+        style = style.copy(color = resolved, textAlign = align ?: style.textAlign),
         maxLines = maxLines,
         minLines = minLines,
         overflow = TextOverflow.Ellipsis,
@@ -49,6 +53,8 @@ fun Txt(
     maxLines: Int = Int.MAX_VALUE,
     upper: Boolean = false,
 ) {
+    @Suppress("UNUSED_VARIABLE")
+    val dark = LocalDarkMode.current
     val caps = upper || style.fontFeatureSettings?.contains("case") == true
     BasicText(
         text = text.withoutEmoji().let { if (caps) it.uppercase() else it },

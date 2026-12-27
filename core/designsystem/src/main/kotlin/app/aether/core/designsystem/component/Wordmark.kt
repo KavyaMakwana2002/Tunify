@@ -20,6 +20,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.aether.core.designsystem.theme.Ink
+import app.aether.core.designsystem.theme.LocalDarkMode
 import app.aether.core.designsystem.theme.Type
 
 /**
@@ -31,10 +32,13 @@ fun LightCross(
     modifier: Modifier = Modifier,
     size: Dp = 120.dp,
     intensity: Float = 1f,
-    color: Color = app.aether.core.designsystem.theme.Ink.White,
-    additive: Boolean = app.aether.core.designsystem.theme.Ink.dark,
+    color: Color = Color.Unspecified,
+    additive: Boolean? = null,
 ) {
-    Canvas(modifier.size(size)) { drawLightCross(intensity, color = color, additive = additive) }
+    val dark = LocalDarkMode.current
+    val resolved = if (color == Color.Unspecified) Ink.White else color
+    val add = additive ?: dark
+    Canvas(modifier.size(size)) { drawLightCross(intensity, color = resolved, additive = add) }
 }
 
 fun DrawScope.drawLightCross(

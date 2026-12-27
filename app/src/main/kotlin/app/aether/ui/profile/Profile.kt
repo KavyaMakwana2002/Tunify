@@ -51,6 +51,7 @@ import app.aether.core.designsystem.component.Txt
 import app.aether.core.designsystem.component.quietClick
 import app.aether.core.designsystem.theme.Corners
 import app.aether.core.designsystem.theme.Ink
+import app.aether.core.designsystem.theme.LocalDarkMode
 import app.aether.core.designsystem.theme.Space
 import app.aether.core.designsystem.theme.Type
 import app.aether.core.designsystem.theme.separate
@@ -103,6 +104,8 @@ internal fun mended(history: List<app.aether.core.data.Played>, container: app.a
 
 @Composable
 fun ProfileScreen() {
+    @Suppress("UNUSED_VARIABLE")
+    val dark = LocalDarkMode.current
     val container = LocalContainer.current
     val actions = LocalActions.current
     val library = container.library

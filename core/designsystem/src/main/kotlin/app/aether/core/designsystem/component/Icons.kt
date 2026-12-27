@@ -19,6 +19,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import app.aether.core.designsystem.theme.Ink
+import app.aether.core.designsystem.theme.LocalDarkMode
 
 /**
  * The few marks Tunify uses. The player's and the pages' marks are Phosphor's (its Light weight for
@@ -28,12 +29,18 @@ import app.aether.core.designsystem.theme.Ink
 enum class Glyph { Play, Pause, Next, Previous, Shuffle, Repeat, RepeatOne, Heart, HeartFilled, Queue, Lyrics, More, Down, Back, Search, Close, Plus, Minus, Check, Download, Listen, Discover, Library, Profile, Gear, Share, Video, Forward, Edit, Trash, Sleep, Cast, Sync, Sort, History, Fill }
 
 @Composable
-fun Icon(glyph: Glyph, modifier: Modifier = Modifier, size: Dp = 22.dp, color: Color = Ink.White, weight: Float = 1.4f) =
-    Icon(glyph, { color }, modifier, size, weight)
+fun Icon(glyph: Glyph, modifier: Modifier = Modifier, size: Dp = 22.dp, color: Color = Color.Unspecified, weight: Float = 1.4f) {
+    @Suppress("UNUSED_VARIABLE")
+    val dark = LocalDarkMode.current
+    val resolved = if (color == Color.Unspecified) Ink.White else color
+    Icon(glyph, { resolved }, modifier, size, weight)
+}
 
 /** A mark whose [color] is asked for as it's drawn: one that keeps changing is only drawn again, never composed. */
 @Composable
 fun Icon(glyph: Glyph, color: () -> Color, modifier: Modifier = Modifier, size: Dp = 22.dp, weight: Float = 1.4f) {
+    @Suppress("UNUSED_VARIABLE")
+    val dark = LocalDarkMode.current
     // Only the gear cuts a hole in itself, so only it is drawn in a layer of its own.
     Canvas(modifier.size(size).then(if (glyph == Glyph.Gear) Modifier.graphicsLayer { compositingStrategy = androidx.compose.ui.graphics.CompositingStrategy.Offscreen } else Modifier)) {
         val color = color()

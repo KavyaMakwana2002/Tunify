@@ -76,6 +76,7 @@ import androidx.compose.ui.unit.sp
 import app.aether.core.designsystem.glass.LocalReduceMotion
 import app.aether.core.designsystem.theme.FluidSpring
 import app.aether.core.designsystem.theme.Ink
+import app.aether.core.designsystem.theme.LocalDarkMode
 import app.aether.core.designsystem.theme.Motion
 import app.aether.core.designsystem.theme.Serif
 import app.aether.core.lyrics.LyricsLine
@@ -208,6 +209,8 @@ internal fun Verse(
     /** The Latin letters sung as the lines, word by word, with the words in their own script beneath. */
     latinFirst: Boolean = false,
 ) {
+    @Suppress("UNUSED_VARIABLE")
+    val dark = LocalDarkMode.current
     val reduce = LocalReduceMotion.current
     val rows = remember(lines) { VLine.of(lines) }
     val reveal = rememberGlossReveal(lines, glosses)

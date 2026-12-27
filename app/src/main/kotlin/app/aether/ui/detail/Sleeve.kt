@@ -42,6 +42,7 @@ import app.aether.core.designsystem.component.Txt
 import app.aether.core.designsystem.component.clock
 import app.aether.core.designsystem.theme.Corners
 import app.aether.core.designsystem.theme.Ink
+import app.aether.core.designsystem.theme.LocalDarkMode
 import app.aether.core.designsystem.theme.Sans
 import app.aether.core.designsystem.theme.Space
 import app.aether.core.designsystem.theme.Type
@@ -223,6 +224,8 @@ fun SleeveList(tracks: List<Track>, playContext: List<Track> = tracks, alone: Bo
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun SleeveRow(track: Track, first: Boolean, lengths: Boolean, artists: Boolean = true, onMenu: (() -> Unit)? = null, onClick: () -> Unit) {
+    @Suppress("UNUSED_VARIABLE")
+    val dark = LocalDarkMode.current
     val haptics = LocalHaptics.current
     val actions = LocalActions.current
     val mark = rememberSongMark(track.id)
@@ -272,7 +275,7 @@ private fun SleeveRow(track: Track, first: Boolean, lengths: Boolean, artists: B
 }
 
 /** The line between two songs: a little more than a hairline, so it's still there on a dim screen. */
-private val RowLine = Ink.White.copy(alpha = 0.16f)
+private val RowLine get() = Ink.White.copy(alpha = 0.16f)
 
 /** The label's credit at the foot of the sleeve: the cover small, the name, who made it, and its count and length. */
 @Composable

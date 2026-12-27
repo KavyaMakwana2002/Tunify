@@ -182,7 +182,7 @@ fun AmbientLight(artwork: Artwork, fade: FilmFade, frame: Dp, running: Boolean, 
     if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) {
         // Before Android 13 there's no shader to draw it with: the cover's soft glow, as it was.
         val paper = app.aether.core.designsystem.theme.Ink.Black
-        val dark = app.aether.core.designsystem.theme.Ink.dark
+        val dark = app.aether.core.designsystem.theme.LocalDarkMode.current
         Box(modifier) {
             SoftArt(artwork, Modifier.fillMaxSize().graphicsLayer { alpha = if (dark) 0.34f else 0.16f }, px = 32)
             Box(Modifier.fillMaxSize().background(Brush.verticalGradient(0f to paper.copy(alpha = 0.2f), 0.5f to paper.copy(alpha = 0.6f), 1f to paper)))
@@ -295,6 +295,8 @@ private fun Mesh(artwork: Artwork, upcoming: Artwork?, fade: FilmFade, frame: Dp
 @Composable
 private fun Light(colors: List<Color>, time: FloatState, fade: FilmFade, frame: Dp, modifier: Modifier) {
     val density = LocalDensity.current
+    val darkMode = app.aether.core.designsystem.theme.LocalDarkMode.current
+    val paperColor = app.aether.core.designsystem.theme.Ink.Black
     val shader = remember { RuntimeShader(MESH) }
     val brush = remember(shader) { ShaderBrush(shader) }
     Spacer(
@@ -315,8 +317,8 @@ private fun Light(colors: List<Color>, time: FloatState, fade: FilmFade, frame: 
                     )
                 }
                 shader.setFloatUniform("radius", max(fw, fh) * BlobRadius)
-                val dark = app.aether.core.designsystem.theme.Ink.dark
-                val paper = app.aether.core.designsystem.theme.Ink.Black
+                val dark = darkMode && app.aether.core.designsystem.theme.Ink.dark
+                val paper = paperColor
                 val unlit = !dark && colors === Unlit
                 for (i in 0 until 4) {
                     val c = if (unlit) paper else colors[i]

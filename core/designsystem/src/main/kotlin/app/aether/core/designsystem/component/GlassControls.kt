@@ -56,6 +56,7 @@ import app.aether.core.designsystem.glass.liquidTouch
 import app.aether.core.designsystem.glass.rememberLiquidState
 import app.aether.core.designsystem.theme.Corners
 import app.aether.core.designsystem.theme.Ink
+import app.aether.core.designsystem.theme.LocalDarkMode
 import app.aether.core.designsystem.theme.Type
 
 /** A round glass key with one mark. [strong] gives the stronger haptic (play, pause, skip). */
@@ -70,6 +71,8 @@ fun GlassIconButton(
     strong: Boolean = false,
     weight: GlassWeight = GlassWeight.Key,
 ) {
+    @Suppress("UNUSED_VARIABLE")
+    val dark = LocalDarkMode.current
     val liquid = rememberLiquidState()
     val haptics = LocalHaptics.current
     Box(
@@ -85,6 +88,8 @@ fun GlassIconButton(
 /** A plain mark with a generous touch target and no glass: for secondary actions. */
 @Composable
 fun IconAction(glyph: Glyph, label: String, onClick: () -> Unit, modifier: Modifier = Modifier, active: Boolean = true, size: Dp = 22.dp, tint: Color? = null) {
+    @Suppress("UNUSED_VARIABLE")
+    val dark = LocalDarkMode.current
     Box(
         modifier.size(48.dp).semantics { contentDescription = label; role = Role.Button }.clip(Corners.Pill).quietClick(onClick),
         contentAlignment = Alignment.Center,
@@ -94,6 +99,8 @@ fun IconAction(glyph: Glyph, label: String, onClick: () -> Unit, modifier: Modif
 /** A capsule of glass with words, for permissions and confirmations; [lit] for the one to take. */
 @Composable
 fun GlassButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, lit: Boolean = false) {
+    @Suppress("UNUSED_VARIABLE")
+    val dark = LocalDarkMode.current
     val liquid = rememberLiquidState()
     val haptics = LocalHaptics.current
     Box(
@@ -135,6 +142,8 @@ fun SearchField(
 ) {
     val liquid = rememberLiquidState()
     val keyboard = LocalSoftwareKeyboardController.current
+    @Suppress("UNUSED_VARIABLE")
+    val dark = LocalDarkMode.current
     // Words put in from outside (a suggestion taken up, an earlier search brought back) leave the cursor at their end.
     var held by remember { mutableStateOf(TextFieldValue(text, TextRange(text.length))) }
     val value = if (held.text == text) held else TextFieldValue(text, TextRange(text.length))
@@ -198,6 +207,7 @@ fun PillToggle(on: Boolean, onToggle: (() -> Unit)?, label: String, modifier: Mo
     val haptics = LocalHaptics.current
     val pressed by touch.collectIsPressedAsState()
     val reduce = LocalReduceMotion.current
+    val dark = LocalDarkMode.current
     val across by animateFloatAsState(if (on) 1f else 0f, Motion.fluid(0.34f, 0.8f), label = "toggle")
     val spread by animateFloatAsState(if (pressed) 1f else 0f, Motion.fluid(0.26f, 1f), label = "toggle press")
     Canvas(
@@ -218,9 +228,10 @@ fun PillToggle(on: Boolean, onToggle: (() -> Unit)?, label: String, modifier: Mo
         val wide = if (reduce) tall else tall + 6.dp.toPx() * spread
         val position = if (reduce) (if (on) 1f else 0f) else across
         val tone = position.coerceIn(0f, 1f)
-        drawRoundRect(lerp(ToggleOff, Ink.White, tone), cornerRadius = CornerRadius(size.height / 2f))
+        val offTrack = if (dark) ToggleOff else LightToggleOff
+        drawRoundRect(lerp(offTrack, Ink.White, tone), cornerRadius = CornerRadius(size.height / 2f))
         drawRoundRect(
-            lerp(Ink.White, Ink.Black, tone),
+            lerp(Color.White, Ink.Black, tone),
             topLeft = Offset(inset + (size.width - inset * 2 - wide) * position, inset),
             size = Size(wide, tall),
             cornerRadius = CornerRadius(tall / 2f),
@@ -231,3 +242,4 @@ fun PillToggle(on: Boolean, onToggle: (() -> Unit)?, label: String, modifier: Mo
 private val ToggleWidth = 51.dp
 private val ToggleHeight = 31.dp
 private val ToggleOff = Color(0xFF39393D)
+private val LightToggleOff = Color(0xFFD2D2DA)

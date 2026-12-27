@@ -25,16 +25,16 @@ import kotlin.math.abs
  */
 object Matcher {
     /** Lengths further apart than this are two recordings, where both are known. */
-    const val LENGTH_TOLERANCE_MS = 12_000L
+    const val LENGTH_TOLERANCE_MS = 25_000L
 
     /** Music videos often carry a short visual intro or outro bumper compared to studio audio. */
-    const val VIDEO_LENGTH_TOLERANCE_MS = 45_000L
+    const val VIDEO_LENGTH_TOLERANCE_MS = 75_000L
 
     /** A song named by its title alone must be this close in length, where it's known. */
-    const val TITLE_ONLY_TOLERANCE_MS = 4_000L
+    const val TITLE_ONLY_TOLERANCE_MS = 10_000L
 
     private const val MAX_QUERIES = 5
-    private const val MAX_FALLBACK_QUERIES = 5
+    private const val MAX_FALLBACK_QUERIES = 6
 
     /**
      * What to search for, most precise first (LastWave's order): the title and the first artist, the
@@ -79,6 +79,7 @@ object Matcher {
             .flatMap { credit -> if ('-' in credit) credit.split('-').map { it.trim() }.filter { it.length >= 4 } else emptyList() }
         val artistTokens = (directArtists + duoParts).distinct()
         val primary = artistTokens.firstOrNull().orEmpty()
+        val feat = TrackNormalizer.analyze(title, artist).featuredArtists
         return buildList {
             if (cleanBase != title) {
                 if (primary.isNotEmpty()) add("$cleanBase $primary")
@@ -87,6 +88,9 @@ object Matcher {
             for (extra in artistTokens.drop(1).take(4)) {
                 add("$cleanBase $extra")
                 if (clean != cleanBase) add("$clean $extra")
+            }
+            for (f in feat.take(2)) {
+                add("$cleanBase $f")
             }
             if (cleanBase != clean && primary.isNotEmpty()) add("$clean $primary")
         }.map(String::trim).filter { it.isNotEmpty() && it !in baseSet }.distinct().take(MAX_FALLBACK_QUERIES)
@@ -236,16 +240,23 @@ object Matcher {
         val have = TrackNormalizer.analyze(haveTitle, haveArtists)
         val a = want.version
         val b = have.version
-        if (a.identityKey.isEmpty() || a.identityKey != b.identityKey) return null
-        val coreA = a.tags - VersionTag.MUSIC_VIDEO_AUDIO
-        val coreB = b.tags - VersionTag.MUSIC_VIDEO_AUDIO
+        if (a.identityKey.isEmpty() || b.identityKey.isEmpty()) return null
+        val sameIdentity = a.identityKey == b.identityKey ||
+            relaxContractions(a.identityKey) == relaxContractions(b.identityKey)
+        if (!sameIdentity) return null
+        val softTags = setOf(VersionTag.MUSIC_VIDEO_AUDIO, VersionTag.RADIO_EDIT, VersionTag.SINGLE_EDIT)
+        val coreA = a.tags - softTags
+        val coreB = b.tags - softTags
         if (coreA != coreB) return null
-        if (coreA.isNotEmpty() && a.versionDetail != b.versionDetail) return null
+        if (coreA.any { it in STRICT_DETAIL_TAGS } && a.versionDetail != b.versionDetail) return null
         val wantHint = want.explicitnessHint ?: Explicitness.UNKNOWN
         val haveHint = have.explicitnessHint ?: Explicitness.UNKNOWN
         if (wantHint.conflictsWith(haveHint)) return null
         return SongCheck(exactTags = a.tags == b.tags)
     }
+
+    private fun relaxContractions(key: String): String =
+        CONTRACTED.replace(key) { m -> "${m.groupValues[1]}${m.groupValues[2]}" }
 
     private fun shareDirectArtist(item: ImportItem, candidate: Track): Boolean {
         val want = names(item.artists, TrackNormalizer.analyze(item.title).featuredArtists)
@@ -309,6 +320,7 @@ object Matcher {
         s = TRAILING_SOUNDTRACK.replace(s, "")
         s = VIDEO_LABEL.replace(s, "")
         s = EXTRA_VIDEO_LABEL.replace(s, "")
+        s = UNBRACKETED_VIDEO_TAIL.replace(s, "")
         s = PART_NUM.replace(s) { m -> "Part ${m.groupValues[1]}" }
         s = VOL_NUM.replace(s) { m -> "Volume ${m.groupValues[1]}" }
         return s.replace(" & ", " and ").replace(SPACES, " ").trim()
@@ -344,9 +356,14 @@ object Matcher {
         """(?i)\s*[\[(]\s*(?:from\s+["']?[^\]\)]+["']?|(?:original\s+(?:motion\s+picture\s+)?)?soundtrack(?:\s+(?:version|edition))?)\s*[\])]""",
     )
     private val TRAILING_SOUNDTRACK = Regex(
-        """(?i)\s+-\s+(?:from\s+.+|(?:original\s+(?:motion\s+picture\s+)?)?soundtrack.*)$""",
+        """(?i)\s+-\s+(?:from\s+.+|(?:original\s+(?:motion\s+picture\s+)?)?soundtrack.*|title\s+track|original\s+score|bonus\s+track)$""",
     )
-    private val ARTIST_TITLE_SPLIT = Regex("""\s+(?:-|:)\s+""")
+    private val UNBRACKETED_VIDEO_TAIL = Regex(
+        """(?i)\s+(?:official\s+(?:music\s+|lyric(?:al)?\s+)?(?:video|audio)|full\s+(?:video\s+|audio\s+)?song|lyrical(?:\s+video)?|lyric\s+video|with\s+lyrics|audio\s+song|video\s+song)\s*$""",
+    )
+    private val ARTIST_TITLE_SPLIT = Regex("""(?:\s+(?:-|–|—|:)\s+|:\s+)""")
+    private val CONTRACTED = Regex("""\b([\p{L}\p{N}]+)\s+(s|t|d|m|ll|ve|re|n)\b""")
+    private val STRICT_DETAIL_TAGS = setOf(VersionTag.REMIX, VersionTag.RE_RECORDING, VersionTag.COVER, VersionTag.MASHUP, VersionTag.MEDLEY)
     private val SINGLE_LETTER_RUN = Regex("""\b[a-z](?:\s+[a-z])+\b""")
     private val PART_NUM = Regex("""(?i)\bpt\.?\s*(\d+)\b""")
     private val VOL_NUM = Regex("""(?i)\bvol\.?\s*(\d+)\b""")

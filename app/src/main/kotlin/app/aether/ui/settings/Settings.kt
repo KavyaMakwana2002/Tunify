@@ -38,6 +38,7 @@ import app.aether.core.designsystem.component.GlassSegments
 import app.aether.core.designsystem.component.Glyph
 import app.aether.core.designsystem.component.Txt
 import app.aether.core.designsystem.theme.Ink
+import app.aether.core.designsystem.theme.LocalDarkMode
 import app.aether.core.designsystem.theme.Space
 import app.aether.core.designsystem.theme.Type
 import app.aether.core.model.songCount
@@ -72,6 +73,8 @@ import androidx.compose.ui.unit.Dp
 
 @Composable
 fun SettingsScreen() {
+    @Suppress("UNUSED_VARIABLE")
+    val dark = LocalDarkMode.current
     val container = LocalContainer.current
     val settings = container.settings
     val scope = rememberCoroutineScope()
@@ -251,10 +254,10 @@ fun SettingsScreen() {
                 }
                 Choice(
                     title = "How lyrics are drawn",
-                    detail = "Verse sets the song as a page that's sung, each word lighting as it's sung; touch a line to go to it. Constellations sets each word as a star in a night sky. Line writes the song by hand, as one unbroken line. Zoom brings each word forward with a tilting camera and zooms it back out once sung.",
-                    options = listOf("Verse", "Constellations", "Line", "Zoom"),
-                    selected = when (lyricsStyle) { 2 -> 0; 1 -> 2; 3 -> 3; else -> 1 },
-                    onSelect = { settings.setLyricsStyle(when (it) { 0 -> 2; 2 -> 1; 3 -> 3; else -> 0 }) },
+                    detail = "Verse sets the song as a page that's sung, each word lighting as it's sung; touch a line to go to it. Constellations places each word as a glowing star connected by lines in a night sky, smoothly zooming and tilting the camera onto every word as it's sung and zooming back out when finished. Line writes the song by hand, as one unbroken line.",
+                    options = listOf("Verse", "Constellations", "Line"),
+                    selected = when (lyricsStyle) { 2 -> 0; 1 -> 2; else -> 1 },
+                    onSelect = { settings.setLyricsStyle(when (it) { 0 -> 2; 2 -> 1; else -> 0 }) },
                 )
                 Toggle(
                     "Words in Latin letters",
@@ -350,7 +353,7 @@ fun SettingsScreen() {
             Section("Appearance") {
                 ThemeModeRow(
                     darkMode = darkMode,
-                    onToggle = { settings.setDarkMode(!darkMode) },
+                    onToggle = { settings.setDarkMode(!settings.darkMode.value) },
                 )
             }
         }
@@ -539,6 +542,8 @@ private fun SettingsRows(content: @Composable ColumnScope.() -> Unit) {
 
 @Composable
 private fun Section(title: String, content: @Composable ColumnScope.() -> Unit) {
+    @Suppress("UNUSED_VARIABLE")
+    val dark = LocalDarkMode.current
     Column(Modifier.separate().fillMaxWidth().padding(horizontal = Space.edge).padding(top = 36.dp)) {
         Txt(title, Type.TitleSmall)
         Spacer(Modifier.height(12.dp))
@@ -549,11 +554,15 @@ private fun Section(title: String, content: @Composable ColumnScope.() -> Unit) 
 
 @Composable
 private fun Rule() {
+    @Suppress("UNUSED_VARIABLE")
+    val dark = LocalDarkMode.current
     Box(Modifier.fillMaxWidth().height(0.5.dp).background(Ink.Hairline))
 }
 
 @Composable
 private fun Words(title: String, detail: String?, modifier: Modifier = Modifier) {
+    @Suppress("UNUSED_VARIABLE")
+    val dark = LocalDarkMode.current
     Column(modifier) {
         Txt(title, Type.LabelLarge, upper = true)
         if (detail != null) {
@@ -607,6 +616,8 @@ private fun Switched(title: String, detail: String?, on: Boolean, air: Dp, onTog
 
 @Composable
 private fun ThemeModeRow(darkMode: Boolean, onToggle: () -> Unit) {
+    @Suppress("UNUSED_VARIABLE")
+    val dark = LocalDarkMode.current
     val haptics = LocalHaptics.current
     val touch = remember { MutableInteractionSource() }
     Row(
@@ -632,11 +643,13 @@ private fun ThemeModeRow(darkMode: Boolean, onToggle: () -> Unit) {
 
 @Composable
 private fun ThemePhotoSwitch(checked: Boolean, modifier: Modifier = Modifier) {
+    val dark = LocalDarkMode.current
     val slide by animateFloatAsState(if (checked) 1f else 0f, Motion.snappy(), label = "themeSwitch")
     Canvas(modifier.size(width = 54.dp, height = 32.dp)) {
         val p = slide.coerceIn(0f, 1f)
-        val trackColor = lerp(Color(0xFF161618), Color.White, p)
-        val thumbColor = lerp(Color(0xFFF6F6F7), Color.Black, p)
+        val offTrack = if (dark) Color(0xFF39393D) else Color(0xFFD0D0D8)
+        val trackColor = lerp(offTrack, Color.White, p)
+        val thumbColor = lerp(Color.White, Color.Black, p)
         val radius = size.height / 2f
         val pad = 4.dp.toPx()
         val diameter = size.height - pad * 2f
@@ -691,6 +704,8 @@ private fun Paragraph(text: String, top: androidx.compose.ui.unit.Dp = 16.dp) {
 
 @Composable
 fun SoundScreen() {
+    @Suppress("UNUSED_VARIABLE")
+    val dark = LocalDarkMode.current
     val container = LocalContainer.current
     val settings = container.settings
     val actions = LocalActions.current

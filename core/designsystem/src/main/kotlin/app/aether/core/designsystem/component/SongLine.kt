@@ -13,6 +13,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
 import app.aether.core.designsystem.theme.Ink
+import app.aether.core.designsystem.theme.LocalDarkMode
 import app.aether.core.model.tailStart
 import app.aether.core.model.withoutEmoji
 import kotlin.math.roundToInt
@@ -32,9 +33,13 @@ fun SongLine(
     style: TextStyle,
     byStyle: TextStyle,
     modifier: Modifier = Modifier,
-    color: Color = Ink.White,
-    quiet: Color = Ink.Grey,
+    color: Color = Color.Unspecified,
+    quiet: Color = Color.Unspecified,
 ) {
+    @Suppress("UNUSED_VARIABLE")
+    val dark = LocalDarkMode.current
+    val resolvedColor = if (color == Color.Unspecified) Ink.White else color
+    val resolvedQuiet = if (quiet == Color.Unspecified) Ink.Grey else quiet
     val shown = remember(name) { name.withoutEmoji() }
     val at = remember(shown) { shown.tailStart() }
     val maker = remember(by) { by?.withoutEmoji()?.takeIf { it.isNotBlank() } }
@@ -46,14 +51,14 @@ fun SongLine(
         content = {
             BasicText(
                 remember(shown, at) { shown.substring(0, at).trimEnd() },
-                style = style.copy(color = color),
+                style = style.copy(color = resolvedColor),
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
                 onTextLayout = { end[0] = it.getLineRight(0) - it.getLineLeft(0) },
             )
-            if (at < shown.length) BasicText(remember(shown, at) { shown.substring(at).trim() }, style = style.copy(color = quiet), maxLines = 1, overflow = TextOverflow.Ellipsis)
-            if (maker != null) BasicText(maker, style = byStyle.copy(color = quiet), maxLines = 1, overflow = TextOverflow.Ellipsis)
-            if (explicit) ExplicitMark(side, color = quiet)
+            if (at < shown.length) BasicText(remember(shown, at) { shown.substring(at).trim() }, style = style.copy(color = resolvedQuiet), maxLines = 1, overflow = TextOverflow.Ellipsis)
+            if (maker != null) BasicText(maker, style = byStyle.copy(color = resolvedQuiet), maxLines = 1, overflow = TextOverflow.Ellipsis)
+            if (explicit) ExplicitMark(side, color = resolvedQuiet)
         },
         modifier = modifier,
     ) { parts, constraints ->

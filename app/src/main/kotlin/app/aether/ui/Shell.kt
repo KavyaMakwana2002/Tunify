@@ -104,6 +104,7 @@ import app.aether.core.designsystem.glass.rememberLiquidState
 import app.aether.core.designsystem.glass.translucent
 import app.aether.core.designsystem.theme.Corners
 import app.aether.core.designsystem.theme.Ink
+import app.aether.core.designsystem.theme.LocalDarkMode
 import app.aether.core.designsystem.theme.Motion
 import app.aether.core.designsystem.theme.Space
 import app.aether.core.designsystem.theme.Type
@@ -295,6 +296,8 @@ val LocalActions = staticCompositionLocalOf<Actions> { error("No actions") }
 /** The rooms, their glass, and Now Playing over them. */
 @Composable
 fun Shell() {
+    @Suppress("UNUSED_VARIABLE")
+    val dark = LocalDarkMode.current
     val container = LocalContainer.current
     val arrival = LocalArrival.current
     val nav = remember { Navigator() }
@@ -441,7 +444,8 @@ fun Shell() {
                 // A song going into the phone moves the whole screen, and the music going out to a TV; the
                 // rest of the time these are nothing.
                 Modifier.fillMaxSize().pullRipple(keep.ripple).pullRipple(handoff.ripple),
-                // The whole plane, its black ground included, isn't drawn under a Now Playing that covers it,
+                ground = Ink.Black,
+                // The whole plane, its ground included, isn't drawn under a Now Playing that covers it,
                 // or under the blur of it, which is all that can be seen of it once that's fully in.
                 hideContent = { covered() || veiled() },
                 content = {
@@ -770,6 +774,8 @@ private fun BoxScope.DayCorner(nav: Navigator, arrival: Arrival, statusTop: Dp, 
  */
 @Composable
 internal fun DayCapsule(modifier: Modifier = Modifier, backdrop: Backdrop? = LocalGlassBackdrop.current, onClick: (() -> Unit)? = null) {
+    @Suppress("UNUSED_VARIABLE")
+    val dark = LocalDarkMode.current
     val day = remember { dayLine(LocalDate.now()) }
     val liquid = rememberLiquidState()
     val reduce = LocalReduceMotion.current
@@ -1041,6 +1047,8 @@ private fun near(x: Float, slot: Float, index: Int): Float = (1f - abs((if (slot
  */
 @Composable
 private fun Rooms(nav: Navigator, barGlass: LayerBackdrop, enabled: Boolean, modifier: Modifier) {
+    @Suppress("UNUSED_VARIABLE")
+    val dark = LocalDarkMode.current
     val haptics = LocalHaptics.current
     val reduce = LocalReduceMotion.current
     val liquidGlassOn = LocalGlassQuality.current == GlassQuality.Liquid

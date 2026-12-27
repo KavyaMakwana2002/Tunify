@@ -34,6 +34,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import app.aether.core.designsystem.theme.Ink
+import app.aether.core.designsystem.theme.LocalDarkMode
 import app.aether.core.designsystem.glass.backdrop.drawBackdrop
 import app.aether.core.designsystem.glass.backdrop.effects.blur
 
@@ -54,17 +55,21 @@ fun Modifier.translucent(shape: Shape, lit: Boolean, strength: () -> Float): Mod
         val width = 0.8.dp.toPx()
         onDrawWithContent {
             val s = strength()
+            val dark = Ink.dark
+            val topAlpha = if (dark) (if (lit) 0.20f else 0.085f) else (if (lit) 0.11f else 0.05f)
+            val botAlpha = if (dark) (if (lit) 0.11f else 0.035f) else (if (lit) 0.055f else 0.02f)
             drawRect(
                 Brush.verticalGradient(
                     listOf(
-                        Ink.White.copy(alpha = (if (lit) 0.20f else 0.085f) * s),
-                        Ink.White.copy(alpha = (if (lit) 0.11f else 0.035f) * s),
+                        Ink.White.copy(alpha = topAlpha * s),
+                        Ink.White.copy(alpha = botAlpha * s),
                     ),
                 ),
             )
             drawContent()
+            val rimTop = if (dark) (if (lit) 0.55f else 0.30f) else (if (lit) 0.24f else 0.12f)
             val rim = Brush.verticalGradient(
-                listOf(Ink.White.copy(alpha = (if (lit) 0.55f else 0.30f) * s), Ink.White.copy(alpha = 0.06f * s), Ink.White.copy(alpha = 0.12f * s)),
+                listOf(Ink.White.copy(alpha = rimTop * s), Ink.White.copy(alpha = 0.06f * s), Ink.White.copy(alpha = 0.12f * s)),
             )
             drawOutline(outline, rim, style = Stroke(width))
         }
@@ -84,6 +89,8 @@ enum class Edge { Top, Bottom }
  */
 @Composable
 fun BoxScope.EdgeBlur(edge: Edge, modifier: Modifier = Modifier, height: () -> Dp) {
+    @Suppress("UNUSED_VARIABLE")
+    val dark = LocalDarkMode.current
     val backdrop = LocalGlassBackdrop.current
     val density = LocalDensity.current
     val top = edge == Edge.Top

@@ -110,8 +110,8 @@ class Finder(
             val songs = songsPage?.items.orEmpty()
             Matcher.pick(reading, songs)?.let { return it }
 
-            // Check page 2 of Songs for the first query before widening to mixed results.
-            if (questions == Int.MAX_VALUE && index == 0) {
+            // Check page 2 of Songs for the first primary and first cleaned fallback query.
+            if (questions == Int.MAX_VALUE && (index == 0 || index == primaryCount)) {
                 songsPage?.next?.let { nextToken ->
                     val more = patiently { catalogue.searchSongs(query, nextToken) }?.items.orEmpty()
                     Matcher.pick(reading, more)?.let { return it }
@@ -119,8 +119,8 @@ class Finder(
             }
 
             // Always fall back to general search when Songs returned nothing usable (not only on null).
-            val fallbackQuery = index >= primaryCount && index < primaryCount + 2
-            if (songsPage == null || index < 3 || fallbackQuery) {
+            val fallbackQuery = index >= primaryCount
+            if (songsPage == null || songsPage.items.isEmpty() || index < 4 || fallbackQuery) {
                 val mixed = patiently { catalogue.search(query) }?.items?.filterIsInstance<Track>().orEmpty()
                 Matcher.pick(reading, mixed)?.let { return it }
             }
