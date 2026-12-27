@@ -114,9 +114,11 @@ class MatchingTest {
         assertTrue(Matcher.accepts(item("Apna Bana Le - From \"Bhediya\"", "Sachin-Jigar", "Arijit Singh", ms = 261_000), t("s1", "Apna Bana Le", "Arijit Singh", ms = 261_500)))
         assertTrue(Matcher.accepts(item("Kesariya", "Vishal-Shekhar"), t("s2", "Kesariya", "Vishal & Shekhar")))
         assertTrue(Matcher.accepts(item("Jai Ho", "A. R. Rahman"), t("s3", "Jai Ho", "AR Rahman")))
+        val soundtrack = item("Apna Bana Le - From \"Bhediya\"", "Sachin-Jigar", "Arijit Singh")
+        assertTrue("Apna Bana Le Sachin-Jigar" in Matcher.queries(soundtrack))
         assertEquals(
-            listOf("Apna Bana Le Sachin-Jigar", "Apna Bana Le", "Apna Bana Le Arijit Singh", "Apna Bana Le Sachin", "Apna Bana Le Jigar"),
-            Matcher.fallbackQueries(item("Apna Bana Le - From \"Bhediya\"", "Sachin-Jigar", "Arijit Singh")),
+            listOf("Apna Bana Le", "Apna Bana Le Arijit Singh", "Apna Bana Le Sachin", "Apna Bana Le Jigar"),
+            Matcher.fallbackQueries(soundtrack),
         )
     }
 
