@@ -173,12 +173,20 @@ fun PlaylistScreen(id: MediaId) {
     // The service doesn't say when a song came to its playlist: no Date added here.
     val ordering = rememberOrdering("yt:${id.value}", ListOrder.CataloguePlaylist, ListOrder.Own)
     val order = ordering.order
-    // Sorted, the whole playlist is fetched first, so songs never jump about as pages arrive.
-    LaunchedEffect(order, next) {
+    // Remaining pages load automatically in order so Play, Shuffle and song count include the whole playlist.
+    LaunchedEffect(next) {
         val token = next ?: return@LaunchedEffect
-        if (order == ListOrder.Own || more.size > 5_000) return@LaunchedEffect
+        if (more.size >= 10_000) {
+            next = null
+            return@LaunchedEffect
+        }
         val r = source.tracksMore(token)
-        if (r is Outcome.Ok) { more += r.value.items; next = r.value.next } else next = null
+        if (r is Outcome.Ok) {
+            more += r.value.items
+            next = r.value.next
+        } else {
+            next = null
+        }
     }
     // What it holds, remembered on the phone as it loads, so its kept songs can be found offline.
     LaunchedEffect(page, more.size) { page?.let { container.snapshots.seen(it.playlist, (it.tracks + more).map { t -> t.id }) } }
@@ -251,16 +259,7 @@ fun PlaylistScreen(id: MediaId) {
                 if (whole) sleeveTracks(songs, keyPrefix = "t", count = n, onPlay = play)
                 // The foot, once every row may be made.
                 if (n != Int.MAX_VALUE) return@LazyColumn
-                if (!whole) item(key = "gathering") { Loading() }
-                if (order == ListOrder.Own) next?.let { token ->
-                    item(key = "more:${token.value.hashCode()}") {
-                        LaunchedEffect(token) {
-                            val r = source.tracksMore(token)
-                            if (r is Outcome.Ok) { more += r.value.items; next = r.value.next } else next = null
-                        }
-                        Loading()
-                    }
-                }
+                if (!whole || (order == ListOrder.Own && next != null)) item(key = "gathering") { Loading() }
                 item(key = "label") { SleeveLabel(p.playlist.artwork, p.playlist.title, p.playlist.author, songs) }
                 p.description?.let { d -> item { Description(d) } }
                 item(key = "colophon") { Colophon() }

@@ -3,6 +3,9 @@ package app.aether.core.designsystem.theme
 import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.spring
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import kotlin.math.PI
@@ -10,32 +13,64 @@ import kotlin.math.abs
 import kotlin.math.sign
 
 /**
- * Black is the room; white is precious. Most type is grey, and only what matters most is full
- * white. Artwork brings the only colour.
+ * Black is the room; white is precious (and inverted when Light mode is chosen). Most type is
+ * grey, and only what matters most is full ink. Artwork brings the only colour.
  */
 object Ink {
-    val Black = Color(0xFF000000)
-    val White = Color(0xFFFFFFFF)
+    var dark by mutableStateOf(true)
+
+    private val DarkBlack = Color(0xFF000000)
+    private val LightBlack = Color(0xFFF6F6F7)
+
+    private val DarkWhite = Color(0xFFFFFFFF)
+    private val LightWhite = Color(0xFF111113)
+
+    private val DarkGrey = Color(0xFF9A9A9A)
+    private val LightGrey = Color(0xFF55555E)
+
+    private val DarkDim = Color(0xFF828282)
+    private val LightDim = Color(0xFF72727B)
+
+    private val DarkFaint = Color(0xFF3A3A3A)
+    private val LightFaint = Color(0xFFD6D6DE)
+
+    private val DarkCharcoal = Color(0xFF0D0D0D)
+    private val LightCharcoal = Color(0xFFFFFFFF)
+
+    private val DarkCoal = Color(0xFF161616)
+    private val LightCoal = Color(0xFFEAEAEE)
+
+    private val DarkHairline = Color(0x1AFFFFFF)
+    private val LightHairline = Color(0x18000000)
+
+    private val DarkEdge = Color(0x33FFFFFF)
+    private val LightEdge = Color(0x28000000)
+
+    private val DarkGlassTint = Color(0x52000000)
+    private val LightGlassTint = Color(0x8CFFFFFF)
+
+    val Black: Color get() = if (dark) DarkBlack else LightBlack
+    val White: Color get() = if (dark) DarkWhite else LightWhite
 
     /** Secondary type: artists, details. */
-    val Grey = Color(0xFF9A9A9A)
+    val Grey: Color get() = if (dark) DarkGrey else LightGrey
 
     /** Tertiary type: timestamps, counts, straplines. */
-    val Dim = Color(0xFF828282)
+    val Dim: Color get() = if (dark) DarkDim else LightDim
 
     /** Faint: placeholders, disabled. */
-    val Faint = Color(0xFF3A3A3A)
+    val Faint: Color get() = if (dark) DarkFaint else LightFaint
 
     /** Raised surfaces: a sheet, a skeleton. */
-    val Charcoal = Color(0xFF0D0D0D)
-    val Coal = Color(0xFF161616)
+    val Charcoal: Color get() = if (dark) DarkCharcoal else LightCharcoal
+    val Coal: Color get() = if (dark) DarkCoal else LightCoal
 
-    /** Hairlines and edges: white at a whisper. */
-    val Hairline = Color(0x1AFFFFFF)
-    val Edge = Color(0x33FFFFFF)
+    /** Hairlines and edges. */
+    val Hairline: Color get() = if (dark) DarkHairline else LightHairline
+    val Edge: Color get() = if (dark) DarkEdge else LightEdge
 
     /** Glass tint over what it floats on. */
-    val GlassTint = Color(0x52000000)
+    val GlassTint: Color get() = if (dark) DarkGlassTint else LightGlassTint
 
     /** The one colour Tunify owns: the red of the dial's hand, and nothing else. */
     val Signal = Color(0xFFFF3B30)

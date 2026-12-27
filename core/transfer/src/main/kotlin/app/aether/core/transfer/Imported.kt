@@ -62,6 +62,7 @@ enum class ImportFormat(val label: String) {
     SPOTIFY_DATA("Spotify's data download"),
     SPOTIFY_LINK("a Spotify link"),
     APPLE_LINK("an Apple Music link"),
+    YOUTUBE_LINK("a YouTube link"),
 }
 
 /** What reading a file or a page came to: its playlists, or why there are none, in words for the listener. Never thrown. */

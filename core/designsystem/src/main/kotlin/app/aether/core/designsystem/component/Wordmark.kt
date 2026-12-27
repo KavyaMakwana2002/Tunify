@@ -27,28 +27,40 @@ import app.aether.core.designsystem.theme.Type
  * bright core in a soft halo, and faint diagonal glints. Additive, so it only ever adds light.
  */
 @Composable
-fun LightCross(modifier: Modifier = Modifier, size: Dp = 120.dp, intensity: Float = 1f) {
-    Canvas(modifier.size(size)) { drawLightCross(intensity) }
+fun LightCross(
+    modifier: Modifier = Modifier,
+    size: Dp = 120.dp,
+    intensity: Float = 1f,
+    color: Color = app.aether.core.designsystem.theme.Ink.White,
+    additive: Boolean = app.aether.core.designsystem.theme.Ink.dark,
+) {
+    Canvas(modifier.size(size)) { drawLightCross(intensity, color = color, additive = additive) }
 }
 
-fun DrawScope.drawLightCross(intensity: Float = 1f, centre: Offset = center, extent: Float = size.minDimension) {
+fun DrawScope.drawLightCross(
+    intensity: Float = 1f,
+    centre: Offset = center,
+    extent: Float = size.minDimension,
+    color: Color = Color.White,
+    additive: Boolean = true,
+) {
     val i = intensity.coerceIn(0f, 1.5f)
     val s = extent
-    val white = Color.White
+    val blend = if (additive) BlendMode.Plus else BlendMode.SrcOver
     // Halo
     drawCircle(
-        Brush.radialGradient(listOf(white.copy(alpha = 0.42f * i), white.copy(alpha = 0.08f * i), Color.Transparent), centre, s * 0.3f),
-        radius = s * 0.3f, center = centre, blendMode = BlendMode.Plus,
+        Brush.radialGradient(listOf(color.copy(alpha = (if (additive) 0.42f else 0.16f) * i), color.copy(alpha = (if (additive) 0.08f else 0.02f) * i), Color.Transparent), centre, s * 0.3f),
+        radius = s * 0.3f, center = centre, blendMode = blend,
     )
     fun beam(halfLength: Float, thickness: Float, alpha: Float, vertical: Boolean) {
         val brush = if (vertical) {
-            Brush.verticalGradient(listOf(Color.Transparent, white.copy(alpha = alpha), Color.Transparent), centre.y - halfLength, centre.y + halfLength)
+            Brush.verticalGradient(listOf(Color.Transparent, color.copy(alpha = alpha), Color.Transparent), centre.y - halfLength, centre.y + halfLength)
         } else {
-            Brush.horizontalGradient(listOf(Color.Transparent, white.copy(alpha = alpha), Color.Transparent), centre.x - halfLength, centre.x + halfLength)
+            Brush.horizontalGradient(listOf(Color.Transparent, color.copy(alpha = alpha), Color.Transparent), centre.x - halfLength, centre.x + halfLength)
         }
         val topLeft = if (vertical) Offset(centre.x - thickness / 2, centre.y - halfLength) else Offset(centre.x - halfLength, centre.y - thickness / 2)
         val sz = if (vertical) Size(thickness, halfLength * 2) else Size(halfLength * 2, thickness)
-        drawRect(brush, topLeft, sz, blendMode = BlendMode.Plus)
+        drawRect(brush, topLeft, sz, blendMode = blend)
     }
     // Long vertical, shorter horizontal: a cross, not a plus.
     beam(s * 0.5f, s * 0.012f, 0.95f * i, vertical = true)
@@ -61,7 +73,7 @@ fun DrawScope.drawLightCross(intensity: Float = 1f, centre: Offset = center, ext
         beam(s * 0.11f, s * 0.008f, 0.5f * i, vertical = false)
     }
     // The core.
-    drawCircle(Brush.radialGradient(listOf(white.copy(alpha = i), white.copy(alpha = 0f)), centre, s * 0.04f), radius = s * 0.04f, center = centre, blendMode = BlendMode.Plus)
+    drawCircle(Brush.radialGradient(listOf(color.copy(alpha = i), color.copy(alpha = 0f)), centre, s * 0.04f), radius = s * 0.04f, center = centre, blendMode = blend)
 }
 
 /** Tunify, signed in the script, over the cross of light, with the year below. */

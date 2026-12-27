@@ -7,6 +7,9 @@ import app.aether.Online
 import app.aether.UserAgent
 import app.aether.core.data.Library
 import app.aether.core.data.SourceManager
+import app.aether.core.model.MediaId
+import app.aether.core.model.Outcome
+import app.aether.core.model.PlaylistPage
 import app.aether.core.model.Track
 import app.aether.core.transfer.AetherFile
 import app.aether.core.transfer.AppleMusicLink
@@ -23,7 +26,13 @@ import app.aether.core.transfer.M3u
 import app.aether.core.transfer.Plan
 import app.aether.core.transfer.Songs
 import app.aether.core.transfer.SpotifyLink
+import app.aether.core.transfer.YouTubeLinks
 import app.aether.sources.local.LocalSource
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.put
+import kotlinx.serialization.json.putJsonObject
+import okhttp3.MediaType.Companion.toMediaType
+import okhttp3.RequestBody.Companion.toRequestBody
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -318,13 +327,157 @@ class Transfer(
                 Page.Unreachable -> ImportRead.Failed("Tunify couldn't reach Apple Music.")
             }
         }
+        YouTubeLinks.playlistId(input)?.let { id ->
+            return readYouTubePlaylist(id, input)
+        }
         return ImportRead.Failed(
             when {
                 SpotifyLink.isSpotify(input) -> "That's a Spotify link, but not to a playlist."
                 AppleMusicLink.isAppleMusic(input) -> "That's an Apple Music link, but not to a playlist."
-                else -> "Paste the link to a public Spotify or Apple Music playlist."
+                YouTubeLinks.isYouTube(input) -> "That's a YouTube link, but not to a playlist."
+                else -> "Paste the link to a public Spotify, Apple Music or YouTube playlist."
             },
         )
+    }
+
+    /**
+     * Reads every page of a public YouTube or YouTube Music playlist. Uses the primary source
+     * first so playable songs import without re-searching, and also consults youtube.com's public
+     * HTML playlist page whenever YouTube Music fails, omits items, or hides non-YTM videos.
+     */
+    private suspend fun readYouTubePlaylist(id: String, originalInput: String): ImportRead {
+        val source = sources.primary
+        val first = source.playlist(MediaId.of(source.id, id))
+        val ytmTracks = ArrayList<Track>()
+        var title: String? = null
+        var description: String? = null
+        var expectedCount: Int? = null
+        var hitCap = false
+        var moreFailed = false
+        if (first is Outcome.Ok<PlaylistPage>) {
+            val page = first.value
+            title = page.playlist.title.takeIf { it.isNotBlank() }
+            description = page.description
+            expectedCount = page.playlist.trackCount
+            ytmTracks += page.tracks
+            var token = page.next
+            var pages = 0
+            while (token != null && pages < MAX_PLAYLIST_PAGES) {
+                pages++
+                when (val more = source.tracksMore(token)) {
+                    is Outcome.Ok -> {
+                        ytmTracks += more.value.items
+                        token = more.value.next
+                    }
+                    is Outcome.Err -> {
+                        moreFailed = true
+                        break
+                    }
+                }
+            }
+            if (token != null && pages >= MAX_PLAYLIST_PAGES) hitCap = true
+        }
+
+        val ytmItems = ytmTracks.map { t ->
+            ImportItem(
+                title = t.title,
+                artists = t.artists.map { it.name },
+                album = t.album?.title,
+                durationMs = t.durationMs,
+                explicit = t.explicit,
+                youtubeId = t.id.key,
+                // Playable YTM entries take their own track directly; unavailable ones trigger Finder search.
+                track = if (t.available) t else null,
+                reference = YouTubeLinks.link(t.id.key),
+            )
+        }
+
+        val needsWebFallback = first !is Outcome.Ok ||
+            ytmItems.isEmpty() ||
+            (expectedCount != null && ytmItems.size < expectedCount) ||
+            (!originalInput.contains("music.youtube.com", ignoreCase = true) && (id.startsWith("PL") || id.startsWith("UU") || id.startsWith("FL")))
+
+        val htmlItems = ArrayList<ImportItem>()
+        var htmlTitle: String? = null
+        if (needsWebFallback) {
+            val page = (fetch(YouTubeLinks.playlistUrl(id)) as? Page.Ok)?.html?.let(YouTubeLinks::readPlaylistHtml)
+            if (page != null) {
+                htmlTitle = page.title
+                htmlItems += page.items
+                var cont = page.continuation
+                val apiKey = page.apiKey
+                var pages = 0
+                while (cont != null && apiKey != null && pages < MAX_PLAYLIST_PAGES) {
+                    pages++
+                    val nextPage = postYouTubeBrowse(apiKey, page.clientVersion, cont)?.let(YouTubeLinks::readPlaylistContinuation)
+                    if (nextPage == null) break
+                    htmlItems += nextPage.items
+                    cont = nextPage.continuation
+                }
+                if (cont != null && pages >= MAX_PLAYLIST_PAGES) hitCap = true
+            }
+        }
+
+        val merged: List<ImportItem> = if (htmlItems.isNotEmpty()) {
+            val byId = LinkedHashMap<String, ImportItem>()
+            for (item in ytmItems) item.youtubeId?.let { byId.putIfAbsent(it, item) }
+            val htmlIds = HashSet<String>()
+            val combined = ArrayList<ImportItem>(maxOf(htmlItems.size, ytmItems.size))
+            for (h in htmlItems) {
+                val vid = h.youtubeId
+                if (vid != null) htmlIds += vid
+                combined += vid?.let(byId::get) ?: h
+            }
+            for (item in ytmItems) {
+                if (item.youtubeId == null || item.youtubeId !in htmlIds) combined += item
+            }
+            combined
+        } else {
+            ytmItems
+        }
+
+        if (merged.isEmpty()) {
+            return ImportRead.Failed(
+                if (first is Outcome.Err && !online.now.value) "Tunify couldn't reach YouTube."
+                else "YouTube didn't share any songs from this playlist. Is it public?",
+            )
+        }
+
+        val playlist = ImportedPlaylist(
+            name = title ?: htmlTitle ?: "YouTube playlist",
+            items = merged,
+            origin = "youtube:$id",
+            description = description,
+            partial = hitCap || moreFailed,
+        )
+        return ImportRead.Ok(ImportedLibrary(ImportFormat.YOUTUBE_LINK, listOf(playlist)))
+    }
+
+    private suspend fun postYouTubeBrowse(apiKey: String, clientVersion: String?, continuation: String): String? = withContext(Dispatchers.IO) {
+        try {
+            val payload = buildJsonObject {
+                putJsonObject("context") {
+                    putJsonObject("client") {
+                        put("clientName", "WEB")
+                        put("clientVersion", clientVersion ?: "2.20261031.00.00")
+                    }
+                }
+                put("continuation", continuation)
+            }.toString()
+            val url = "https://www.youtube.com/youtubei/v1/browse?key=${java.net.URLEncoder.encode(apiKey, "UTF-8")}&prettyPrint=false"
+            val request = Request.Builder()
+                .url(url)
+                .header("User-Agent", UserAgent)
+                .header("Content-Type", "application/json")
+                .header("Origin", "https://www.youtube.com")
+                .post(payload.toRequestBody("application/json; charset=utf-8".toMediaType()))
+                .build()
+            http.newCall(request).execute().use { r ->
+                if (!r.isSuccessful) null else r.body?.byteStream()?.let { capped(it, MAX_PAGE_BYTES) }?.let { String(it, Charsets.UTF_8) }
+            }
+        } catch (_: Exception) {
+            null
+        }
     }
 
     private sealed interface Page {
@@ -422,6 +575,7 @@ class Transfer(
     private companion object {
         const val AT_ONCE = 4
         const val MAX_PAGE_BYTES = 8 * 1024 * 1024
+        const val MAX_PLAYLIST_PAGES = 200
         const val SPOTIFY = "spotify"
         val NAMED_PLAYLIST = Regex("""open\.spotify\.com/playlist/[A-Za-z0-9]{22}""")
         val UNSAFE = Regex("""[\\/:*?"<>|\p{Cntrl}]+""")

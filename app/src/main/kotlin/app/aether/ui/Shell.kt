@@ -792,7 +792,7 @@ internal fun DayCapsule(modifier: Modifier = Modifier, backdrop: Backdrop? = Loc
 }
 
 /** The grey the corner capsule's glass is tinted. */
-private val Ash = Color(0xFF3A3A3A)
+private val Ash get() = if (Ink.dark) Color(0xFF3A3A3A) else Color(0xFFE2E2E7)
 
 /** Paired keys ride with their room above the scroll-edge blur. */
 @Composable

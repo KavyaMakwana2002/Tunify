@@ -31,8 +31,14 @@ class FinderTest {
         val asked = mutableListOf<String>()
         val lookedUp = mutableListOf<String>()
         var answer: (String) -> Outcome<Page<Track>> = { Outcome.Ok(Page(emptyList(), null)) }
+        var pagedAnswer: (String, PageToken?) -> Outcome<Page<Track>> = { q, _ -> answer(q) }
+        var mixedAnswer: (String) -> Outcome<SearchResults> = { Outcome.Err(SourceError.Unsupported) }
         var watch: (Track) -> Outcome<UpNext> = { Outcome.Err(SourceError.Unsupported) }
-        override suspend fun searchSongs(query: String, token: PageToken?): Outcome<Page<Track>> { asked += query; return answer(query) }
+        override suspend fun searchSongs(query: String, token: PageToken?): Outcome<Page<Track>> {
+            asked += query
+            return pagedAnswer(query, token)
+        }
+        override suspend fun search(query: String, filter: SearchFilter?): Outcome<SearchResults> = mixedAnswer(query)
         override suspend fun upNext(track: Track): Outcome<UpNext> { lookedUp += track.id.key; return watch(track) }
     }
 
@@ -158,5 +164,40 @@ class FinderTest {
     @Test fun `nothing is taken for want of a better`() = runBlocking {
         val catalogue = Catalogue().apply { answer = { found(song("a", "Hello", "Lionel Richie"), song("b", "Hello", "Evanescence")) } }
         assertNull(finder(catalogue).find(ImportItem("Hello", listOf("Adele"))))
+    }
+
+    @Test fun `when searchSongs returns a non-matching page, it still falls back to general search`() = runBlocking {
+        val catalogue = Catalogue().apply {
+            answer = { found(song("wrong", "Different Song", "Other Artist")) }
+            mixedAnswer = { Outcome.Ok(SearchResults(listOf(song("mv1", "Kesariya (Official Video)", "Arijit Singh")), emptyList(), null)) }
+        }
+        assertEquals("mv1", finder(catalogue).find(ImportItem("Kesariya", listOf("Arijit Singh")))?.id?.key)
+    }
+
+    @Test fun `checks page 2 of searchSongs and cleaned soundtrack fallback queries`() = runBlocking {
+        val cat2 = Catalogue().apply {
+            pagedAnswer = { _, token ->
+                if (token?.value == "p2") found(song("hit", "Apna Bana Le", "Arijit Singh"))
+                else Outcome.Ok(Page(listOf(song("c1", "Other", "Someone")), PageToken("p2")))
+            }
+        }
+        assertEquals("hit", finder(cat2).find(ImportItem("Apna Bana Le", listOf("Arijit Singh")))?.id?.key)
+
+        val cat3 = Catalogue().apply {
+            pagedAnswer = { q, _ ->
+                if (q == "Apna Bana Le Arijit Singh") found(song("cleanHit", "Apna Bana Le", "Arijit Singh")) else found()
+            }
+        }
+        assertEquals("cleanHit", finder(cat3).find(ImportItem("Apna Bana Le - From \"Bhediya\"", listOf("Sachin-Jigar", "Arijit Singh")))?.id?.key)
+    }
+
+    @Test fun `an unavailable linked video falls back to search for a playable version`() = runBlocking {
+        val dead = song("deadVideoId1", "Kesariya", "Arijit Singh").copy(available = false)
+        val live = song("liveVideoId1", "Kesariya", "Arijit Singh")
+        val catalogue = Catalogue().apply {
+            watch = { Outcome.Ok(UpNext(listOf(dead))) }
+            answer = { found(live) }
+        }
+        assertEquals("liveVideoId1", finder(catalogue).find(ImportItem("Kesariya", listOf("Arijit Singh"), youtubeId = "deadVideoId1"))?.id?.key)
     }
 }

@@ -55,9 +55,9 @@ import app.aether.ui.common.PaneRule
 
 /**
  * Bringing playlists in, on a pane of glass: from a file (Tunify's own, M3U, CSV, a list of songs,
- * Spotify's data download) or a public playlist's link (Spotify, Apple Music). While it runs, how far
- * it's got; when it's done, what came in and where, and what couldn't be found. Closing the pane
- * doesn't stop it; the shell says when it ends.
+ * Spotify's data download) or a public playlist's link (Spotify, Apple Music, YouTube). While it
+ * runs, how far it's got; when it's done, what came in and where, and what couldn't be found.
+ * Closing the pane doesn't stop it; the shell says when it ends.
  */
 @Composable
 fun ImportPane(onClose: () -> Unit) {
@@ -120,7 +120,7 @@ private fun Choose(onFile: () -> Unit, onLink: (String) -> Unit) {
     Strapline("Or a playlist's link")
     Spacer(Modifier.height(14.dp))
     Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-        if (link.isEmpty()) Txt("Spotify or Apple Music", Type.Body, color = Ink.Dim, align = TextAlign.Center)
+        if (link.isEmpty()) Txt("Spotify, Apple Music or YouTube", Type.Body, color = Ink.Dim, align = TextAlign.Center)
         BasicTextField(
             value = link,
             onValueChange = { link = it },
@@ -145,7 +145,7 @@ private fun Choose(onFile: () -> Unit, onLink: (String) -> Unit) {
     }
     Spacer(Modifier.height(12.dp))
     Txt(
-        "A public playlist. A Spotify link gives its first hundred songs; the data download, all of them.",
+        "A public playlist. YouTube and Apple Music load in full; a Spotify link gives its first hundred songs (use CSV or data download for longer ones).",
         Type.Meta,
         color = Ink.Grey,
         align = TextAlign.Center,

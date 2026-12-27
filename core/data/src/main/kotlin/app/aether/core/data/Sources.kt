@@ -350,7 +350,7 @@ class Settings(context: Context) {
     val artwork: StateFlow<Int> = _artwork.asStateFlow()
 
     private val _lyricsStyle = MutableStateFlow(prefs.getInt(LYRICS_STYLE, 0))
-    /** How timed lyrics are drawn: 0 as constellations, 1 as one continuous line. */
+    /** How timed lyrics are drawn: 0 as constellations, 1 as one continuous line, 2 as verse, 3 as zoom. */
     val lyricsStyle: StateFlow<Int> = _lyricsStyle.asStateFlow()
 
     private val _keptCollections = MutableStateFlow(prefs.getStringSet(KEPT_COLLECTIONS, emptySet()).orEmpty().toSet())
@@ -395,6 +395,11 @@ class Settings(context: Context) {
     /** Android's bars hidden (PODIUM's D-85); a swipe from the edge brings them for a moment. */
     val fullScreen: StateFlow<Boolean> = _fullScreen.asStateFlow()
     fun setFullScreen(on: Boolean) = set(FULL_SCREEN, on, _fullScreen)
+
+    private val _darkMode = flag(DARK_MODE, true)
+    /** Dark listening room by default; off turns on Light mode. */
+    val darkMode: StateFlow<Boolean> = _darkMode.asStateFlow()
+    fun setDarkMode(on: Boolean) = set(DARK_MODE, on, _darkMode)
 
     private val _crossfade = MutableStateFlow(prefs.getInt(CROSSFADE, 0))
     /** Seconds the end of one song and the start of the next overlap; 0 is off. */
@@ -500,5 +505,6 @@ class Settings(context: Context) {
         const val BIT_PERFECT = "bit_perfect"
         const val SONG_ORDERS = "song_orders"
         const val FULL_SCREEN = "full_screen"
+        const val DARK_MODE = "dark_mode"
     }
 }

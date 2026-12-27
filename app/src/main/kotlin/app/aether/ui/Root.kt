@@ -126,6 +126,10 @@ fun AetherRoot(container: Container, playBoot: Boolean, systemReducesMotion: Boo
     val reduce = reducePref || systemReducesMotion
     val onboarded by container.settings.onboarded.collectAsStateWithLifecycle()
     val simpleGlass by container.settings.simpleGlass.collectAsStateWithLifecycle()
+    val darkMode by container.settings.darkMode.collectAsStateWithLifecycle()
+    androidx.compose.runtime.SideEffect {
+        app.aether.core.designsystem.theme.Ink.dark = darkMode
+    }
     val haptics = remember(view) { Haptics(view) { container.settings.haptics.value } }
     val scope = rememberCoroutineScope()
     val arrival = remember { Arrival().apply { if (playBoot) cornerAlpha = 0f } }

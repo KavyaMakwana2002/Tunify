@@ -264,7 +264,7 @@ fun NowPlaying(player: DragState, onClose: () -> Unit, menu: (@Composable () -> 
             // The five permanent keys use painted glass. Only overlays sample this plane.
             capture = overlayVisible,
             content = {
-                Box(Modifier.fillMaxSize().graphicsLayer { alpha = grown(Growth::ground) }.background(Color.Black))
+                Box(Modifier.fillMaxSize().graphicsLayer { alpha = grown(Growth::ground) }.background(Ink.Black))
                 // The cover's light, far behind everything: BitChord's mesh of its colours (Apple Music's
                 // backdrop) across the top, orbiting while the song plays, going out round the dial in the
                 // film's own rings.
@@ -299,7 +299,7 @@ fun NowPlaying(player: DragState, onClose: () -> Unit, menu: (@Composable () -> 
                         Modifier
                             .fillMaxSize()
                             .graphicsLayer { alpha = grown(Growth::ground) }
-                            .background(Brush.verticalGradient(0f to Color.Black.copy(alpha = 0.2f), 0.5f to Color.Black.copy(alpha = 0.6f), 1f to Color.Black)),
+                            .background(Brush.verticalGradient(0f to Ink.Black.copy(alpha = 0.2f), 0.5f to Ink.Black.copy(alpha = 0.6f), 1f to Ink.Black)),
                     )
                 }
                 // The cover as it is can move; a print of it stays a print. A music video plays as
@@ -611,11 +611,15 @@ private fun Song(track: Track, state: PlaybackState, moving: Boolean, onArtist: 
 }
 
 /** The shade at the top of Now Playing, under the heading and the keys, and how far below them it's gone. */
-private val HeadShade = Brush.verticalGradient(0f to Color.Black.copy(alpha = 0.5f), 0.45f to Color.Black.copy(alpha = 0.36f), 1f to Color.Transparent)
+private val HeadShade get() = Brush.verticalGradient(
+    0f to Ink.Black.copy(alpha = if (Ink.dark) 0.5f else 0.72f),
+    0.45f to Ink.Black.copy(alpha = if (Ink.dark) 0.36f else 0.48f),
+    1f to Color.Transparent,
+)
 private val HeadShadeFall = 72.dp
 
 /** A quieter line that may stand over any picture: grey is lost on a bright one. */
-private val OverPicture = Color.White.copy(alpha = 0.82f)
+private val OverPicture get() = Ink.White.copy(alpha = 0.82f)
 
 /** The song's name on Now Playing: the caption capitals, a size up. */
 private val SongTitle = Type.TitleSmall.copy(fontSize = 16.sp, lineHeight = 21.sp, letterSpacing = 0.06.em)
@@ -1053,7 +1057,7 @@ private val MicroStyle = TextStyle(fontFamily = Sans, fontWeight = FontWeight.W6
 @Composable
 private fun Microtype(lines: List<String>, modifier: Modifier) {
     if (lines.isEmpty()) return
-    val color = Ink.White.copy(alpha = 0.86f)
+    val color = Color.White.copy(alpha = 0.86f)
     Box(modifier.padding(10.dp)) {
         Row(Modifier.fillMaxWidth().align(Alignment.TopCenter), horizontalArrangement = Arrangement.SpaceBetween) {
             lines.take(4).forEach { Txt(it, MicroStyle, color = color, upper = true, maxLines = 1, modifier = Modifier.width(72.dp)) }

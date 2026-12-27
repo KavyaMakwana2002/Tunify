@@ -76,13 +76,13 @@ class Finder(
         }
     }
 
-    /** The song a YouTube link leads to, if it's the song the file names beside it. */
+    /** The song a YouTube link leads to, if it plays and is the song the file names beside it. */
     private suspend fun linked(reading: ImportItem): Track? {
         val id = reading.youtubeId ?: return null
         val probe = Track(MediaId.of(catalogue.id, id), reading.title.ifBlank { id }, emptyList())
         val next = patiently { catalogue.upNext(probe) } ?: return null
         val track = next.tracks.firstOrNull { it.id.key == id } ?: return null
-        return track.takeIf { Matcher.confirms(reading, it) }
+        return track.takeIf { it.available && Matcher.confirms(reading, it) }
     }
 
     /** A file of the listener's own, among the phone's music, by its title (the phone matches words in titles). */
@@ -95,13 +95,35 @@ class Finder(
         return Matcher.pick(reading, songs)
     }
 
-    /** The catalogue's songs, asked [questions] at most of [Matcher.queries]. */
+    /**
+     * The catalogue's songs, asked [questions] at most of [Matcher.queries] (plus cleaned/secondary
+     * fallback queries when asking in full). Never stops after `searchSongs` merely because it
+     * returned a non-null page without a match: also checks its second page and general `search`.
+     */
     private suspend fun catalogued(reading: ImportItem, questions: Int): Track? {
-        for (query in Matcher.queries(reading).take(questions)) {
-            val songs = patiently { catalogue.searchSongs(query) }?.items
-                ?: patiently { catalogue.search(query) }?.items?.filterIsInstance<Track>()
-                ?: continue
+        val primary = Matcher.queries(reading)
+        val extra = if (questions == Int.MAX_VALUE) Matcher.fallbackQueries(reading) else emptyList()
+        val queries = if (questions == Int.MAX_VALUE) (primary + extra).distinct() else primary.take(questions)
+        val primaryCount = primary.size
+        for ((index, query) in queries.withIndex()) {
+            val songsPage = patiently { catalogue.searchSongs(query) }
+            val songs = songsPage?.items.orEmpty()
             Matcher.pick(reading, songs)?.let { return it }
+
+            // Check page 2 of Songs for the first query before widening to mixed results.
+            if (questions == Int.MAX_VALUE && index == 0) {
+                songsPage?.next?.let { nextToken ->
+                    val more = patiently { catalogue.searchSongs(query, nextToken) }?.items.orEmpty()
+                    Matcher.pick(reading, more)?.let { return it }
+                }
+            }
+
+            // Always fall back to general search when Songs returned nothing usable (not only on null).
+            val fallbackQuery = index >= primaryCount && index < primaryCount + 2
+            if (songsPage == null || index < 3 || fallbackQuery) {
+                val mixed = patiently { catalogue.search(query) }?.items?.filterIsInstance<Track>().orEmpty()
+                Matcher.pick(reading, mixed)?.let { return it }
+            }
         }
         return null
     }

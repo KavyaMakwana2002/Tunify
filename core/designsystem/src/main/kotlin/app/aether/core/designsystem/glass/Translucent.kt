@@ -99,12 +99,12 @@ fun BoxScope.EdgeBlur(edge: Edge, modifier: Modifier = Modifier, height: () -> D
     fun along(vararg stops: Pair<Float, Color>): Brush =
         Brush.verticalGradient(*(if (top) stops else stops.map { (1f - it.first) to it.second }.reversed().toTypedArray()))
     if (LocalGlassQuality.current == GlassQuality.Simple || backdrop == null || Build.VERSION.SDK_INT < Build.VERSION_CODES.S) {
-        // PODIUM's scroll edge: the page fades into the black instead of frosting. Over a black room
-        // that's the same as fading the page itself, and costs one gradient.
+        // PODIUM's scroll edge: the page fades into the ground instead of frosting.
+        val edgeBase = Ink.Black
         Box(
             zone.background(
-                if (top) along(0f to Color.Black.copy(alpha = 0.9f), 0.5f to Color.Black.copy(alpha = 0.55f), 1f to Color.Transparent)
-                else along(0f to Color.Black.copy(alpha = 0.92f), 0.45f to Color.Black.copy(alpha = 0.6f), 1f to Color.Transparent),
+                if (top) along(0f to edgeBase.copy(alpha = 0.9f), 0.5f to edgeBase.copy(alpha = 0.55f), 1f to Color.Transparent)
+                else along(0f to edgeBase.copy(alpha = 0.92f), 0.45f to edgeBase.copy(alpha = 0.6f), 1f to Color.Transparent),
             ),
         )
         return
@@ -150,10 +150,11 @@ fun BoxScope.EdgeBlur(edge: Edge, modifier: Modifier = Modifier, height: () -> D
                 ),
         )
     }
+    val veilColor = Ink.Black
     Box(
         zone.background(
-            if (top) along(0f to Color.Black.copy(alpha = 0.55f), 1f to Color.Transparent)
-            else along(0f to Color.Black.copy(alpha = 0.62f), 0.5f to Color.Black.copy(alpha = 0.3f), 1f to Color.Transparent),
+            if (top) along(0f to veilColor.copy(alpha = if (Ink.dark) 0.55f else 0.72f), 1f to Color.Transparent)
+            else along(0f to veilColor.copy(alpha = if (Ink.dark) 0.62f else 0.78f), 0.5f to veilColor.copy(alpha = 0.35f), 1f to Color.Transparent),
         ),
     )
     if (top) {
@@ -161,7 +162,7 @@ fun BoxScope.EdgeBlur(edge: Edge, modifier: Modifier = Modifier, height: () -> D
             zone
                 .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
                 .drawWithContent {
-                    drawRect(Brush.horizontalGradient(0f to Color.Black.copy(alpha = 0.32f), 0.3f to Color.Transparent, 0.7f to Color.Transparent, 1f to Color.Black.copy(alpha = 0.32f)))
+                    drawRect(Brush.horizontalGradient(0f to veilColor.copy(alpha = if (Ink.dark) 0.32f else 0.22f), 0.3f to Color.Transparent, 0.7f to Color.Transparent, 1f to veilColor.copy(alpha = if (Ink.dark) 0.32f else 0.22f)))
                     drawRect(along(0f to Color.Black, 1f to Color.Transparent), blendMode = BlendMode.DstIn)
                 },
         )

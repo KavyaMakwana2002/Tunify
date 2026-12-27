@@ -191,8 +191,9 @@ enum class GlassWeight(
     Key(blurDp = 3f, lensHeightDp = 18f, lensAmountDp = 22f, surface = 0.3f, simpleBlurDp = 18f, simpleSurface = 0.5f),
 }
 
-/** Glass's surface colour: near-black, so the room stays dark under it. */
+/** Glass's surface colour: near-black in Dark mode, soft paper white in Light mode. */
 private val Surface = Color(0xFF121212)
+private val LightSurface = Color(0xFFF3F3F7)
 
 /**
  * A finger on liquid. [press] swells the surface and flattens it like a pressed drop, centred on
@@ -344,11 +345,13 @@ fun Modifier.liquidGlass(
     val density = LocalDensity.current
     val plane = LocalGlassBackdrop.current
     val frosted = LocalFrostedBackdrop.current
+    val dark = Ink.dark
+    val resolvedTint = if (tint == Surface && !dark) LightSurface else tint
     // One piece of glass for as long as nothing about it changes. Made again each time what's round it was
     // composed, all of it counted as new: its rim and its shadow were drawn and sent to the GPU again.
     return this.then(
-        remember(shape, weight, state, tint, export, backdrop, quality, density, plane, frosted) {
-            glassOf(shape, weight, state, tint, export, backdrop, quality, density, frosted.takeIf { backdrop === plane })
+        remember(shape, weight, state, resolvedTint, dark, export, backdrop, quality, density, plane, frosted) {
+            glassOf(shape, weight, state, resolvedTint, dark, export, backdrop, quality, density, frosted.takeIf { backdrop === plane })
         },
     )
 }
@@ -359,6 +362,7 @@ private fun glassOf(
     weight: GlassWeight,
     state: LiquidState?,
     tint: Color,
+    dark: Boolean,
     export: LayerBackdrop?,
     backdrop: Backdrop?,
     quality: GlassQuality,
@@ -368,11 +372,13 @@ private fun glassOf(
     val growPx = with(density) { 6.dp.toPx() }
     val deform = liquidDeform(state, growPx)
     val simple = quality == GlassQuality.Simple
-    val surface = tint.copy(alpha = if (simple) weight.simpleSurface else weight.surface)
+    val baseAlpha = if (simple) weight.simpleSurface else weight.surface
+    val alpha = if (tint == LightSurface) (baseAlpha + if (simple) 0.34f else 0.32f).coerceAtMost(0.92f) else baseAlpha
+    val surface = tint.copy(alpha = alpha)
     if (backdrop == null || Build.VERSION.SDK_INT < Build.VERSION_CODES.S) {
         return Modifier
             .then(if (deform != null) Modifier.graphicsLayer(deform) else Modifier)
-            .then(GlassSurface(shape, surface, state))
+            .then(GlassSurface(shape, surface, state, dark))
     }
     // A sheet frosts deeply enough that a quarter of its resolution looks the same as a third, at
     // under two thirds of the work while it moves. Everything else as it was.
@@ -409,7 +415,7 @@ private fun glassOf(
         layerBlock = deform,
         exportedBackdrop = export,
         onDrawSurface = { if (weight == GlassWeight.Pane) drawPaneSurface(surface) else drawGlassSurface(surface, state) },
-        onDrawFront = if (weight == GlassWeight.Pane) ({ drawLensRim(paneOutline(shape)) }) else null,
+        onDrawFront = if (weight == GlassWeight.Pane || !dark) ({ drawLensRim(paneOutline(shape), dark = dark) }) else null,
         backdropScale = scale,
     )
 }
@@ -421,15 +427,15 @@ private fun glassOf(
  * the rim itself, lit from the upper left with a faint bounce at the lower right. Plain strokes
  * inside [outline]: a page can hold dozens, so nothing here takes a layer of its own.
  */
-fun DrawScope.drawLensRim(outline: Path, strength: Float = 1f) {
+fun DrawScope.drawLensRim(outline: Path, strength: Float = 1f, dark: Boolean = Ink.dark) {
     val s = strength.coerceIn(0f, 1.2f)
     if (s <= 0.004f) return
     val w = size.width
     val h = size.height
     val diagonal = Brush.linearGradient(
-        0f to Color.White.copy(alpha = 0.16f * s),
-        0.5f to Color.White.copy(alpha = 0.03f * s),
-        1f to Color.White.copy(alpha = 0.09f * s),
+        0f to Color.White.copy(alpha = (if (dark) 0.16f else 0.34f) * s),
+        0.5f to Color.White.copy(alpha = (if (dark) 0.03f else 0.08f) * s),
+        1f to Color.White.copy(alpha = (if (dark) 0.09f else 0.18f) * s),
         start = Offset.Zero,
         end = Offset(w, h),
     )
@@ -438,20 +444,34 @@ fun DrawScope.drawLensRim(outline: Path, strength: Float = 1f) {
         // The refraction band: light gathered just inside the rim.
         drawPath(outline, diagonal, style = Stroke(7f * px))
         // Dispersion: the rim split a hair's breadth into its cool and warm edges.
-        translate(-0.7f * px, -0.7f * px) { drawPath(outline, Color(0xFFA9DCFF).copy(alpha = 0.22f * s), style = Stroke(1.4f * px)) }
-        translate(0.7f * px, 0.7f * px) { drawPath(outline, Color(0xFFFFC9A3).copy(alpha = 0.16f * s), style = Stroke(1.4f * px)) }
+        translate(-0.7f * px, -0.7f * px) { drawPath(outline, Color(0xFFA9DCFF).copy(alpha = (if (dark) 0.22f else 0.18f) * s), style = Stroke(1.4f * px)) }
+        translate(0.7f * px, 0.7f * px) { drawPath(outline, Color(0xFFFFC9A3).copy(alpha = (if (dark) 0.16f else 0.14f) * s), style = Stroke(1.4f * px)) }
     }
-    drawPath(
-        outline,
-        Brush.linearGradient(
-            0f to Color.White.copy(alpha = 0.62f * s),
-            0.45f to Color.White.copy(alpha = 0.12f * s),
-            1f to Color.White.copy(alpha = 0.3f * s),
-            start = Offset.Zero,
-            end = Offset(w, h),
-        ),
-        style = Stroke(0.8f * px),
-    )
+    if (dark) {
+        drawPath(
+            outline,
+            Brush.linearGradient(
+                0f to Color.White.copy(alpha = 0.62f * s),
+                0.45f to Color.White.copy(alpha = 0.12f * s),
+                1f to Color.White.copy(alpha = 0.3f * s),
+                start = Offset.Zero,
+                end = Offset(w, h),
+            ),
+            style = Stroke(0.8f * px),
+        )
+    } else {
+        drawPath(
+            outline,
+            Brush.linearGradient(
+                0f to Color.Black.copy(alpha = 0.16f * s),
+                0.5f to Color.Black.copy(alpha = 0.09f * s),
+                1f to Color.Black.copy(alpha = 0.14f * s),
+                start = Offset.Zero,
+                end = Offset(w, h),
+            ),
+            style = Stroke(0.9f * px),
+        )
+    }
 }
 
 /**
@@ -476,30 +496,30 @@ private fun DrawScope.drawGlassSurface(surface: Color, state: LiquidState?) {
     val p = state?.press?.value ?: 0f
     drawRect(surface.copy(alpha = (surface.alpha + 0.06f * p).coerceAtMost(1f)))
     // Light falls on the glass from above and fades down it.
-    drawRect(Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.07f), Color.Transparent), endY = size.height * 0.6f))
+    drawRect(Brush.verticalGradient(listOf(Color.White.copy(alpha = if (Ink.dark) 0.07f else 0.22f), Color.Transparent), endY = size.height * 0.6f))
     if (state != null) {
         val c = Offset(state.touch.x * size.width, state.touch.y * size.height)
         // Light stays under the fingertip and fades with the press.
         if (p > 0.01f) {
-            drawRect(Brush.radialGradient(listOf(Color.White.copy(alpha = 0.16f * p), Color.Transparent), center = c, radius = max(size.width, size.height) * 0.55f))
+            drawRect(Brush.radialGradient(listOf(Ink.White.copy(alpha = (if (Ink.dark) 0.16f else 0.08f) * p), Color.Transparent), center = c, radius = max(size.width, size.height) * 0.55f))
         }
     }
 }
 
 /** The surface alone, for glass with nothing to sample: drawn inside the glass's outline, behind what the glass holds. */
-private class GlassSurface(val shape: Shape, val surface: Color, val state: LiquidState?) : ModifierNodeElement<GlassSurfaceNode>() {
-    override fun create() = GlassSurfaceNode(shape, surface, state)
+private class GlassSurface(val shape: Shape, val surface: Color, val state: LiquidState?, val dark: Boolean) : ModifierNodeElement<GlassSurfaceNode>() {
+    override fun create() = GlassSurfaceNode(shape, surface, state, dark)
     override fun update(node: GlassSurfaceNode) {
-        node.shape = shape; node.surface = surface; node.state = state
+        node.shape = shape; node.surface = surface; node.state = state; node.dark = dark
         node.path = null
         node.painted = null
         node.invalidateDraw()
     }
-    override fun equals(other: Any?) = other is GlassSurface && other.shape == shape && other.surface == surface && other.state === state
-    override fun hashCode() = (shape.hashCode() * 31 + surface.hashCode()) * 31 + (state?.hashCode() ?: 0)
+    override fun equals(other: Any?) = other is GlassSurface && other.shape == shape && other.surface == surface && other.state === state && other.dark == dark
+    override fun hashCode() = ((shape.hashCode() * 31 + surface.hashCode()) * 31 + (state?.hashCode() ?: 0)) * 31 + dark.hashCode()
 }
 
-private class GlassSurfaceNode(var shape: Shape, var surface: Color, var state: LiquidState?) : Modifier.Node(), DrawModifierNode, LayoutAwareModifierNode {
+private class GlassSurfaceNode(var shape: Shape, var surface: Color, var state: LiquidState?, var dark: Boolean) : Modifier.Node(), DrawModifierNode, LayoutAwareModifierNode {
     var path: Path? = null
     var painted: PaintedGlass? = null
     private var pathSize = Size.Unspecified
@@ -515,8 +535,8 @@ private class GlassSurfaceNode(var shape: Shape, var surface: Color, var state: 
     }
 
     private fun paint(size: IntSize, density: Density, direction: LayoutDirection): PaintedGlass {
-        painted?.takeIf { it.key.size == size && it.key.density == density.density && it.key.direction == direction }?.let { return it }
-        val key = PaintKey(shape, surface, size, density.density, direction)
+        painted?.takeIf { it.key.size == size && it.key.density == density.density && it.key.direction == direction && it.key.dark == dark }?.let { return it }
+        val key = PaintKey(shape, surface, size, density.density, direction, dark)
         sharedPaint.get(key)?.let { painted = it; return it }
         val whole = Size(size.width.toFloat(), size.height.toFloat())
         val outline = Path().apply { addOutline(shape.createOutline(whole, direction, density)) }
@@ -529,7 +549,7 @@ private class GlassSurfaceNode(var shape: Shape, var surface: Color, var state: 
             key,
             outline,
             under = picture { clipPath(outline) { drawGlassSurface(surface, null) } },
-            rim = picture { drawLensRim(outline, 1f) },
+            rim = picture { drawLensRim(outline, 1f, dark = dark) },
         ).also { painted = it; sharedPaint.put(key, it) }
     }
 
@@ -547,7 +567,7 @@ private class GlassSurfaceNode(var shape: Shape, var surface: Color, var state: 
         val outline = path?.takeIf { pathSize == size } ?: Path().apply { addOutline(shape.createOutline(size, layoutDirection, this@draw)) }.also { path = it; pathSize = size }
         clipPath(outline) { drawGlassSurface(surface, state) }
         drawContent()
-        drawLensRim(outline, (0.85f + 0.15f * pressed).coerceAtMost(1f))
+        drawLensRim(outline, (0.85f + 0.15f * pressed).coerceAtMost(1f), dark = dark)
     }
 }
 
@@ -561,7 +581,7 @@ private class PaintedGlass(val key: PaintKey, val outline: Path, val under: Imag
 
 // Identical static glass (including Library's two action tiles) can outlive a lazy row.
 // Only the two ARGB pictures and outline are shared. Touch and selection stay local.
-private data class PaintKey(val shape: Shape, val surface: Color, val size: IntSize, val density: Float, val direction: LayoutDirection)
+private data class PaintKey(val shape: Shape, val surface: Color, val size: IntSize, val density: Float, val direction: LayoutDirection, val dark: Boolean)
 private val sharedPaint = object : LruCache<PaintKey, PaintedGlass>(6 * 1024 * 1024) {
     override fun sizeOf(key: PaintKey, value: PaintedGlass) = key.size.width * key.size.height * 8
 }
@@ -575,6 +595,6 @@ private fun DrawScope.drawGlassTouch(surface: Color, state: LiquidState) {
     if (p > 0.01f) drawRect(surface.copy(alpha = 0.06f * p))
     val c = Offset(state.touch.x * size.width, state.touch.y * size.height)
     if (p > 0.01f) {
-        drawRect(Brush.radialGradient(listOf(Color.White.copy(alpha = 0.16f * p), Color.Transparent), center = c, radius = max(size.width, size.height) * 0.55f))
+        drawRect(Brush.radialGradient(listOf(Ink.White.copy(alpha = (if (Ink.dark) 0.16f else 0.08f) * p), Color.Transparent), center = c, radius = max(size.width, size.height) * 0.55f))
     }
 }

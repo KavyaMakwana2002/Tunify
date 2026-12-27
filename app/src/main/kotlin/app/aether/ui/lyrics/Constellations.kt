@@ -132,6 +132,7 @@ fun LyricsStage(track: Track, pane: DragState, following: androidx.compose.runti
     val latinFirst by container.settings.latinFirst.collectAsStateWithLifecycle()
     val asLine = style == 1
     val asVerse = style == 2
+    val asZoom = style == 3
     val positionNow = remember(container) { { container.playback.positionNow() } }
     // Each line in Latin letters, worked out on the phone, off the main thread; null where a line needs none.
     val timedLines = (words as? Words.Timed)?.lines
@@ -143,7 +144,8 @@ fun LyricsStage(track: Track, pane: DragState, following: androidx.compose.runti
     val glosses = glossState.value
     val readable = glosses.any { it != null }
     val shownGlosses = if (romanise && readable) glosses else emptyList()
-    Box(Modifier.fillMaxSize().background(Ink.Black)) {
+    val nightStage = !Ink.dark && ((words is Words.Timed && !asVerse && !asZoom) || (words is Words.Instrumental && asLine))
+    Box(Modifier.fillMaxSize().background(if (nightStage) Color.Black else Ink.Black)) {
         when (words) {
             Words.Waiting -> GridDots(Modifier.align(Alignment.Center))
             is Words.Timed -> when {
@@ -171,6 +173,7 @@ fun LyricsStage(track: Track, pane: DragState, following: androidx.compose.runti
                     Box(Modifier.fillMaxWidth().height(170.dp).align(Alignment.TopCenter).background(Brush.verticalGradient(0.45f to Ink.Black, 1f to Color.Transparent)))
                     Box(Modifier.fillMaxWidth().height(150.dp).align(Alignment.BottomCenter).background(Brush.verticalGradient(0f to Color.Transparent, 0.6f to Ink.Black)))
                 }
+                asZoom -> ZoomLyrics(words.lines, if (shownGlosses.isEmpty()) null else Romaniser.japanese(words.lines.map { it.text }), latinFirst, positionNow, playback.isPlaying, Modifier.fillMaxSize())
                 else -> Constellations(words.lines, if (shownGlosses.isEmpty()) null else Romaniser.japanese(words.lines.map { it.text }), positionNow, playback.isPlaying, Modifier.fillMaxSize())
             }
             is Words.Untimed -> {
@@ -189,10 +192,10 @@ fun LyricsStage(track: Track, pane: DragState, following: androidx.compose.runti
         }
         val handleInsets = WindowInsets.statusBarsIgnoringVisibility.union(WindowInsets.mandatorySystemGestures).only(WindowInsetsSides.Top)
         Column(Modifier.align(Alignment.TopCenter).windowInsetsPadding(handleInsets).padding(top = 2.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-            Grabber(pane, touchHeight = 22.dp)
+            Grabber(pane, touchHeight = 22.dp, barColor = if (nightStage) Color.White.copy(alpha = 0.34f) else Ink.White.copy(alpha = 0.34f))
             Spacer(Modifier.height(8.dp))
             // The song's own name, as Now Playing sets it: what qualifies it was only ever cut off here.
-            Txt(remember(track.title) { splitTitle(track.title).first }, Type.Label, color = Ink.Grey, upper = true, maxLines = 1, modifier = Modifier.padding(horizontal = 96.dp))
+            Txt(remember(track.title) { splitTitle(track.title).first }, Type.Label, color = if (nightStage) Color(0xFF9A9AA0) else Ink.Grey, upper = true, maxLines = 1, modifier = Modifier.padding(horizontal = 96.dp))
         }
         // Words in another script can be read in Latin letters as well: the key says so, and is lit when they are.
         if (readable) {
@@ -215,7 +218,7 @@ fun LyricsStage(track: Track, pane: DragState, following: androidx.compose.runti
             else -> null
         }
         if (credit != null) {
-            Txt(credit, Type.Label, color = Ink.Dim, upper = true, modifier = Modifier.align(Alignment.BottomCenter).windowInsetsPadding(WindowInsets.navigationBarsIgnoringVisibility).padding(bottom = 18.dp))
+            Txt(credit, Type.Label, color = if (nightStage) Color(0xFF6E6E74) else Ink.Dim, upper = true, modifier = Modifier.align(Alignment.BottomCenter).windowInsetsPadding(WindowInsets.navigationBarsIgnoringVisibility).padding(bottom = 18.dp))
         }
     }
 }

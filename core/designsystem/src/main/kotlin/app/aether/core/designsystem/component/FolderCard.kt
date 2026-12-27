@@ -335,7 +335,7 @@ private fun wordsArrive(t: Float): Float = ((t - 0.2f) / 0.45f).coerceIn(0f, 1f)
 @Composable
 private fun FolderWords(title: String, detail: String?, room: Dp, modifier: Modifier) {
     Column(modifier, horizontalAlignment = Alignment.End) {
-        Txt(title, wordsThatFit(title, Type.TitleSmall, room), maxLines = 2, align = TextAlign.End)
+        Txt(title, wordsThatFit(title, Type.TitleSmall, room), color = Color.White, maxLines = 2, align = TextAlign.End)
         if (detail != null) Txt(detail, Type.Label, color = Color.White.copy(alpha = 0.72f), maxLines = 1, upper = true)
     }
 }

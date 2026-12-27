@@ -7,6 +7,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [3.2.1] - 2026-12-27
+
+### Added
+- **Dark & Light mode toggle:** added an *Appearance* section in Settings between *Software update* and *Privacy* with a *Dark mode* switch (on by default; off switches the UI, frosted glass surfaces, ambient mesh, system bars, and lyric views to a crisp light paper palette, while star Constellations and Continuous Line stay on a night canvas).
+- **Zoom lyrics style:** a fourth mode in Settings (*How lyrics are drawn* → *Zoom*) that focuses word by word with no constellation lines or stars—zooming in on the sung word with a 3D camera angle shift and zooming it back out smoothly once finished.
+- **YouTube & YouTube Music playlist link import:** Library → Import now accepts public `youtube.com` and `music.youtube.com` playlist URLs across all pages, with `ytInitialData` HTML fallback when YouTube Music hides non-music uploads from a playlist.
+
+### Changed
+- **Constellations lyrics camera:** tracks each arriving word smoothly, zooms in onto the word as it sings, and shifts 3D camera perspective angles (`tiltX`, `tiltY`, `roll`) in sync with word zoom.
+
+### Fixed
+- **Spotify, CSV, and YouTube playlist import accuracy:** fixed `Finder` skipping mixed `search` whenever `searchSongs` returned a non-null empty/unmatched page, added page-2 search lookup and cleaned fallback queries, handled `- From "..."` soundtrack attributions, hyphenated duos, dotted initials, pipe-separated label uploads, unavailable linked-video fallback, and `(Official Video)` fallback when studio audio isn't present.
+- **Full YouTube playlist loading & creation:** background pagination on `PlaylistScreen` loads all tracks past the first 100 immediately, `YouTubeMusicParser` handles `sectionListRenderer`/`sectionListContinuation` continuations, and `YouTubeMusic.createPlaylist` chunks playlists over 100 tracks.
+- **Constellations smoothness:** replaced raw player timestamp snaps with `LyricClock` display-frame smoothing, tuned springs to eliminate bounce/overshoot, carried exit scale/height cleanly into settling, and fixed the mid-song opening sweep jump.
+
 ## [3.2.0] - 2026-12-25
 
 ### Added
@@ -212,7 +227,9 @@ The first release.
 - **Cards:** a metal charge card of your profile or any song, black or silver, at 1080 by 1920.
 - **Privacy:** no ads, no analytics, no tracking, no account and no server of ours.
 
-[Unreleased]: https://github.com/KavyaMakwana2002/Tunify/compare/v3.1.1...HEAD
+[Unreleased]: https://github.com/KavyaMakwana2002/Tunify/compare/v3.2.1...HEAD
+[3.2.1]: https://github.com/KavyaMakwana2002/Tunify/compare/v3.2.0...v3.2.1
+[3.2.0]: https://github.com/KavyaMakwana2002/Tunify/compare/v3.1.1...v3.2.0
 [3.1.1]: https://github.com/KavyaMakwana2002/Tunify/compare/v3.1.0...v3.1.1
 [3.1.0]: https://github.com/KavyaMakwana2002/Tunify/compare/v3.0.0...v3.1.0
 [3.0.0]: https://github.com/KavyaMakwana2002/Tunify/compare/v2.3.0...v3.0.0

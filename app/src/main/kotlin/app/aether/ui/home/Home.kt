@@ -271,8 +271,25 @@ private fun Masthead(modifier: Modifier = Modifier, onScreen: () -> Boolean, scr
 
     val window = with(LocalDensity.current) { LocalWindowInfo.current.containerSize.height.toDp() }
     val height = (window * (438f / 911f)).coerceIn(300.dp, 500.dp)
+    val dark = Ink.dark
     Box(modifier.fillMaxWidth().height(height)) {
-        Box(Modifier.matchParentSize().padding(top = 36.dp), contentAlignment = Alignment.BottomCenter) {
+        Box(
+            Modifier
+                .matchParentSize()
+                .padding(
+                    top = if (dark) 36.dp else 72.dp,
+                    start = if (dark) 0.dp else 16.dp,
+                    end = if (dark) 0.dp else 16.dp,
+                )
+                .graphicsLayer {
+                    if (!dark) {
+                        shape = androidx.compose.foundation.shape.RoundedCornerShape(28.dp)
+                        clip = true
+                    }
+                }
+                .background(if (dark) Color.Transparent else Color.Black),
+            contentAlignment = Alignment.BottomCenter,
+        ) {
             // Whole at any width: the film's own black runs out into the page's.
             Panther(
                 seen,
@@ -286,8 +303,9 @@ private fun Masthead(modifier: Modifier = Modifier, onScreen: () -> Boolean, scr
         Txt(
             "Listen",
             Type.Monument.copy(fontSize = Type.Monument.fontSize * 1.12f, lineHeight = Type.Monument.lineHeight * 1.12f),
+            color = Color.White,
             align = TextAlign.Center,
-            modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 16.dp),
+            modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = if (dark) 16.dp else 28.dp),
         )
     }
 }

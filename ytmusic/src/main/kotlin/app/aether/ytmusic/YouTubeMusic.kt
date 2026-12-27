@@ -199,9 +199,15 @@ class YouTubeMusic(
         return YtResult.Success(collection.copy(tracks = all, continuation = null))
     }
 
-    /** A private playlist in the account holding [videoIds]: its id. */
-    suspend fun createPlaylist(title: String, description: String?, videoIds: List<String>): YtResult<String> =
-        client.createPlaylist(title, description, PRIVATE, videoIds).flatMap { parser.createdPlaylist(it).orUnreadable() }
+    /** A private playlist in the account holding [videoIds]: its id. Long lists are appended in chunks. */
+    suspend fun createPlaylist(title: String, description: String?, videoIds: List<String>): YtResult<String> {
+        val created = client.createPlaylist(title, description, PRIVATE, videoIds.take(EDITS_AT_ONCE))
+            .flatMap { parser.createdPlaylist(it).orUnreadable() }
+        val id = (created as? YtResult.Success)?.value ?: return created
+        val rest = videoIds.drop(EDITS_AT_ONCE)
+        if (rest.isNotEmpty()) addToPlaylist(id, rest)
+        return YtResult.Success(id)
+    }
 
     /** Adds [videoIds] at the end of [playlistId], none that it holds already. */
     suspend fun addToPlaylist(playlistId: String, videoIds: List<String>): YtResult<Unit> =

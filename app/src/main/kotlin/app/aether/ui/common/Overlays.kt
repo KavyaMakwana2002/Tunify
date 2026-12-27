@@ -151,7 +151,7 @@ private fun DialogPane(layer: Overlays.Layer, gone: () -> Unit, content: @Compos
     Box(
         Modifier
             .fillMaxSize()
-            .drawBehind { drawRect(Color.Black, alpha = RoomDims * shown.value.coerceIn(0f, 1f)) }
+            .drawBehind { drawRect(Color.Black, alpha = (if (Ink.dark) RoomDims else 0.32f) * shown.value.coerceIn(0f, 1f)) }
             // Going, it's already not there to be touched: a finger on the page is the page's.
             .then(if (layer.open) Modifier.pointerInput(layer) { detectTapGestures { layer.dismiss() } } else Modifier.clearAndSetSemantics { })
             .imePadding(),

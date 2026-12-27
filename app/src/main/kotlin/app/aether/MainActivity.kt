@@ -21,9 +21,11 @@ class MainActivity : ComponentActivity() {
     private var updateCheck: Job? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
+        val initialDark = (application as AetherApp).container.settings.darkMode.value
+        val initialStyle = if (initialDark) SystemBarStyle.dark(Color.TRANSPARENT) else SystemBarStyle.light(Color.TRANSPARENT, Color.TRANSPARENT)
         enableEdgeToEdge(
-            statusBarStyle = SystemBarStyle.dark(Color.TRANSPARENT),
-            navigationBarStyle = SystemBarStyle.dark(Color.TRANSPARENT),
+            statusBarStyle = initialStyle,
+            navigationBarStyle = initialStyle,
         )
         // The boot film plays on a cold start only: not when the activity is recreated. What it's drawn with
         // is made from here on, off the main thread, and Home's page asked for: the film is their time.
@@ -32,6 +34,7 @@ class MainActivity : ComponentActivity() {
         if (coldStart) BootFilm.prepare(this)
         super.onCreate(savedInstanceState)
         val container = (application as AetherApp).container
+        app.aether.core.designsystem.theme.Ink.dark = container.settings.darkMode.value
         container.playback.connect()
         if (coldStart && container.settings.onboarded.value) container.askHomeAhead()
         val systemReducesMotion = SystemSettings.Global.getFloat(contentResolver, SystemSettings.Global.ANIMATOR_DURATION_SCALE, 1f) == 0f
@@ -53,15 +56,36 @@ class MainActivity : ComponentActivity() {
         // edge shows them for a moment. The pages keep the room the bars take, so nothing moves under
         // the camera or jumps when they come and go.
         lifecycleScope.launch { container.settings.fullScreen.collect(::applyFullScreen) }
+        lifecycleScope.launch { container.settings.darkMode.collect(::applyTheme) }
         // Every screen paints its own black from its first frame; the window's black beneath it was
         // one more full screen of paint on every frame. It stays for the splash, then goes.
-        window.decorView.post { window.setBackgroundDrawable(null) }
+        window.decorView.post {
+            if (container.settings.darkMode.value) {
+                window.setBackgroundDrawable(null)
+            } else {
+                window.setBackgroundDrawable(android.graphics.drawable.ColorDrawable(0xFFF6F6F7.toInt()))
+            }
+        }
     }
 
     // Some phones bring the bars back when the window has its focus again (a dialog, the shade): hidden again.
     override fun onWindowFocusChanged(hasFocus: Boolean) {
         super.onWindowFocusChanged(hasFocus)
-        if (hasFocus) applyFullScreen((application as AetherApp).container.settings.fullScreen.value)
+        if (hasFocus) {
+            val settings = (application as AetherApp).container.settings
+            applyFullScreen(settings.fullScreen.value)
+            applyTheme(settings.darkMode.value)
+        }
+    }
+
+    private fun applyTheme(dark: Boolean) {
+        val style = if (dark) SystemBarStyle.dark(Color.TRANSPARENT) else SystemBarStyle.light(Color.TRANSPARENT, Color.TRANSPARENT)
+        enableEdgeToEdge(statusBarStyle = style, navigationBarStyle = style)
+        WindowCompat.getInsetsController(window, window.decorView).apply {
+            isAppearanceLightStatusBars = !dark
+            isAppearanceLightNavigationBars = !dark
+        }
+        window.setBackgroundDrawable(android.graphics.drawable.ColorDrawable(if (dark) Color.BLACK else 0xFFF6F6F7.toInt()))
     }
 
     private fun applyFullScreen(on: Boolean) {

@@ -72,6 +72,8 @@ private const val MESH = """
     uniform float3 c2;
     uniform float3 c3;
     uniform float3 ground;
+    uniform float3 paper;
+    uniform float dark;
     uniform float2 pivot;
     uniform float gone;
     uniform float full;
@@ -97,19 +99,20 @@ private const val MESH = """
         // The mesh is drawn 1.3 times the size of its frame, about its middle.
         float2 middle = frame * 0.5;
         float2 q = middle + (p - middle) / 1.3;
-        float3 col = ground;
-        col = blob(col, c0, q, a0);
-        col = blob(col, c1, q, a1);
-        col = blob(col, c2, q, a2);
-        col = blob(col, c3, q, a3);
-        // A gentle scrim, so white words stay legible over bright art: 10% black at the top to 38% at the foot.
-        col *= 1.0 - mix(0.10, 0.38, clamp(q.y / frame.y, 0.0, 1.0));
+        float3 col = dark > 0.5 ? ground : mix(paper, ground, 0.25);
+        col = blob(col, dark > 0.5 ? c0 : mix(paper, c0, 0.28), q, a0);
+        col = blob(col, dark > 0.5 ? c1 : mix(paper, c1, 0.28), q, a1);
+        col = blob(col, dark > 0.5 ? c2 : mix(paper, c2, 0.28), q, a2);
+        col = blob(col, dark > 0.5 ? c3 : mix(paper, c3, 0.28), q, a3);
+        // A gentle scrim, so words stay legible over bright art: darkens in dark mode, softens to paper in light mode.
+        float grad = mix(0.10, 0.38, clamp(q.y / frame.y, 0.0, 1.0));
+        col = dark > 0.5 ? col * (1.0 - grad) : mix(col, paper, grad * 0.75);
         // The film's own fade: none of it near the dial, all of it once past [full], along smoothstep.
         float t = clamp((length(p - pivot) - gone) / max(full - gone, 1.0), 0.0, 1.0);
-        col *= t * t * (3.0 - 2.0 * t);
+        col = mix(paper, col, t * t * (3.0 - 2.0 * t));
         // Grain finer than one step of colour, so the fade has no steps to show; none where it's
-        // black, so the black round the dial stays #000.
-        float lit = clamp(max(col.r, max(col.g, col.b)) * 255.0, 0.0, 1.0);
+        // black in dark mode, so the black round the dial stays #000.
+        float lit = dark > 0.5 ? clamp(max(col.r, max(col.g, col.b)) * 255.0, 0.0, 1.0) : 1.0;
         col += lit * (hash(p) - 0.5) / 255.0;
         return half4(clamp(col, 0.0, 1.0), 1.0);
     }
@@ -178,9 +181,11 @@ private val ambientCache = object : LinkedHashMap<String, List<Color>>(0, 0.75f,
 fun AmbientLight(artwork: Artwork, fade: FilmFade, frame: Dp, running: Boolean, modifier: Modifier = Modifier, upcoming: Artwork? = null, rests: () -> Boolean = { false }) {
     if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) {
         // Before Android 13 there's no shader to draw it with: the cover's soft glow, as it was.
+        val paper = app.aether.core.designsystem.theme.Ink.Black
+        val dark = app.aether.core.designsystem.theme.Ink.dark
         Box(modifier) {
-            SoftArt(artwork, Modifier.fillMaxSize().graphicsLayer { alpha = 0.34f }, px = 32)
-            Box(Modifier.fillMaxSize().background(Brush.verticalGradient(0f to Color.Black.copy(alpha = 0.2f), 0.5f to Color.Black.copy(alpha = 0.6f), 1f to Color.Black)))
+            SoftArt(artwork, Modifier.fillMaxSize().graphicsLayer { alpha = if (dark) 0.34f else 0.16f }, px = 32)
+            Box(Modifier.fillMaxSize().background(Brush.verticalGradient(0f to paper.copy(alpha = 0.2f), 0.5f to paper.copy(alpha = 0.6f), 1f to paper)))
         }
         return
     }
@@ -310,12 +315,17 @@ private fun Light(colors: List<Color>, time: FloatState, fade: FilmFade, frame: 
                     )
                 }
                 shader.setFloatUniform("radius", max(fw, fh) * BlobRadius)
+                val dark = app.aether.core.designsystem.theme.Ink.dark
+                val paper = app.aether.core.designsystem.theme.Ink.Black
+                val unlit = !dark && colors === Unlit
                 for (i in 0 until 4) {
-                    val c = colors[i]
+                    val c = if (unlit) paper else colors[i]
                     shader.setFloatUniform("c$i", c.red, c.green, c.blue)
                 }
-                val g = colors[4]
+                val g = if (unlit) paper else colors[4]
                 shader.setFloatUniform("ground", g.red, g.green, g.blue)
+                shader.setFloatUniform("paper", paper.red, paper.green, paper.blue)
+                shader.setFloatUniform("dark", if (dark) 1f else 0f)
                 with(density) {
                     shader.setFloatUniform("pivot", size.width / 2f, fade.pivotY.toPx())
                     shader.setFloatUniform("gone", fade.gone.toPx())

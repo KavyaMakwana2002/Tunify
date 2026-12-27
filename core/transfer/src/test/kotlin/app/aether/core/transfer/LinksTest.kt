@@ -100,4 +100,44 @@ class LinksTest {
         assertEquals(208_000L, p.items.single().durationMs)
         assertEquals(3_723_000L, AppleMusicLink.isoDuration("PT1H2M3S"))
     }
+
+    @Test fun `a YouTube or YouTube Music playlist link is found in every shape`() {
+        val id = "PL9tY0BWXOZFtY2345abcde"
+        for (link in listOf(
+            "https://www.youtube.com/playlist?list=$id",
+            "https://m.youtube.com/playlist?list=$id&si=xyz",
+            "https://music.youtube.com/playlist?list=VL$id",
+            "https://www.youtube.com/watch?v=dQw4w9WgXcQ&list=$id",
+            "https://youtu.be/dQw4w9WgXcQ?list=$id",
+        )) assertEquals(id, YouTubeLinks.playlistId(link), link)
+        assertNull(YouTubeLinks.playlistId("https://www.youtube.com/watch?v=dQw4w9WgXcQ"))
+        assertNull(YouTubeLinks.playlistId("https://evil.example/playlist?list=$id"))
+        assertTrue(YouTubeLinks.isYouTube("https://music.youtube.com/watch?v=dQw4w9WgXcQ"))
+    }
+
+    @Test fun `a YouTube playlist HTML page yields videos, lengths and continuations`() {
+        val html = """
+            <html><script>
+            var ytInitialData = {"metadata":{"playlistMetadataRenderer":{"title":"Hindi Roadtrip"}},"contents":{"twoColumnBrowseResultsRenderer":{"tabs":[{"tabRenderer":{"content":{"sectionListRenderer":{"contents":[{"itemSectionRenderer":{"contents":[{"playlistVideoListRenderer":{"contents":[
+                {"playlistVideoRenderer":{"videoId":"abcdefghijk","title":{"runs":[{"text":"Kesariya"}]},"shortBylineText":{"runs":[{"text":"Sony Music India"}]},"lengthSeconds":"268"}},
+                {"playlistVideoRenderer":{"videoId":"deleted1234","title":{"runs":[{"text":"[Deleted video]"}]}}},
+                {"continuationItemRenderer":{"continuationEndpoint":{"continuationCommand":{"token":"nextTok1"}}}}
+            ]}}]}}]}}}}]}};
+            ytcfg.set({"INNERTUBE_API_KEY":"key123","INNERTUBE_CLIENT_VERSION":"2.20261031.00.00"});
+            </script></html>
+        """.trimIndent()
+        val parsed = YouTubeLinks.readPlaylistHtml(html)!!
+        assertEquals("Hindi Roadtrip", parsed.title)
+        assertEquals(listOf("Kesariya"), parsed.items.map { it.title })
+        assertEquals("abcdefghijk", parsed.items.single().youtubeId)
+        assertEquals(268_000L, parsed.items.single().durationMs)
+        assertEquals("nextTok1", parsed.continuation)
+        assertEquals("key123", parsed.apiKey)
+
+        val contJson = """{"onResponseReceivedActions":[{"appendContinuationItemsAction":{"continuationItems":[{"playlistVideoRenderer":{"videoId":"mnopqrstuvw","title":{"simpleText":"Illegal Weapon 2.0"},"shortBylineText":{"runs":[{"text":"T-Series - Topic"}]},"lengthText":{"simpleText":"3:12"}}}]}}]}"""
+        val page2 = YouTubeLinks.readPlaylistContinuation(contJson)!!
+        assertEquals(listOf("Illegal Weapon 2.0"), page2.items.map { it.title })
+        assertEquals(listOf("T-Series"), page2.items.single().artists)
+        assertEquals(192_000L, page2.items.single().durationMs)
+    }
 }

@@ -212,18 +212,36 @@ private fun Sleeve(
                 val glowSize = IntSize(size.width.toInt(), reach * 2)
                 val edge = edgeOf(Corners.Sleeve)
                 val blank = missing && initial == null
+                val dark = Ink.dark
                 onDrawBehind {
-                    drawRect(Color.Black)
-                    drawImage(board, colorFilter = WhiteLight)
+                    drawRect(if (dark) Color.Black else Color.White)
+                    if (dark) {
+                        drawImage(board, colorFilter = WhiteLight)
+                    } else {
+                        drawPath(edge, Ink.Hairline, style = Stroke(1.dp.toPx()))
+                    }
                     if (glow != null) {
-                        drawImage(glow, IntOffset.Zero, IntSize(glow.width, glow.height), glowAt, glowSize, alpha = LightStrength * lit(), blendMode = BlendMode.Plus, filterQuality = FilterQuality.Low)
+                        drawImage(
+                            glow,
+                            IntOffset.Zero,
+                            IntSize(glow.width, glow.height),
+                            glowAt,
+                            glowSize,
+                            alpha = if (dark) LightStrength * lit() else 0.08f * lit(),
+                            blendMode = if (dark) BlendMode.Plus else BlendMode.SrcOver,
+                            filterQuality = FilterQuality.Low,
+                        )
                     }
                     val there = if (cover == null) 0f else shown()
                     if (there < 1f) {
-                        if (blank) drawBlankRecord(place, hole) else drawPath(hole, Color.Black)
+                        if (blank) drawBlankRecord(place, hole) else drawPath(hole, if (dark) Color.Black else Ink.Coal)
                     }
                     if (cover != null) drawPath(hole, cover, alpha = there, colorFilter = filter)
-                    drawLitEdge(edge, playing.value)
+                    if (dark) {
+                        drawLitEdge(edge, playing.value)
+                    } else if (playing.value) {
+                        drawPath(edge, Ink.White.copy(alpha = 0.55f), style = Stroke(1.5.dp.toPx()))
+                    }
                 }
             }
             .combinedClickable(
@@ -285,18 +303,19 @@ private val InitialStyle = Type.Display.copy(fontSize = 58.sp, lineHeight = 64.s
 /** A name on a card: in white, with what's said of it in brackets at its end in grey. */
 @Composable
 fun CaptionName(name: String, style: TextStyle = Type.TitleSmall, modifier: Modifier = Modifier, maxLines: Int = 1, color: Color = Ink.White) {
-    val words = remember(name) {
+    val tail = TailStyle
+    val words = remember(name, tail) {
         val shown = name.withoutEmoji()
         val at = shown.tailStart()
         buildAnnotatedString {
             append(shown.substring(0, at).uppercase())
-            if (at < shown.length) withStyle(TailStyle) { append(shown.substring(at).uppercase()) }
+            if (at < shown.length) withStyle(tail) { append(shown.substring(at).uppercase()) }
         }
     }
     BasicText(words, style = remember(style) { style.copy(textAlign = TextAlign.Start) }.copy(color = color), modifier = modifier, maxLines = maxLines, overflow = TextOverflow.Ellipsis)
 }
 
-private val TailStyle = SpanStyle(color = Ink.Grey, fontWeight = FontWeight.W500)
+private val TailStyle get() = SpanStyle(color = Ink.Grey, fontWeight = FontWeight.W500)
 
 /**
  * [style], or a little smaller when [name] has a word too wide for [room]: a name is broken between its
@@ -336,7 +355,7 @@ private fun PlayingBars(sounding: Boolean, modifier: Modifier = Modifier) {
         val gap = (size.width - thick * 3f) / 2f
         BarHeights.forEachIndexed { i, tall ->
             val h = size.height * (0.22f + (tall - 0.22f) * up.value).coerceIn(0.1f, 1f)
-            drawRoundRect(Color.White, Offset(i * (thick + gap), size.height - h), Size(thick, h), CornerRadius(thick / 2f))
+            drawRoundRect(Ink.White, Offset(i * (thick + gap), size.height - h), Size(thick, h), CornerRadius(thick / 2f))
         }
     }
 }
@@ -433,6 +452,7 @@ fun LinkTile(title: String, picture: String?, onClick: () -> Unit, modifier: Mod
                 val fromLeft = Brush.horizontalGradient(*TileFade, startX = place.left, endX = place.right)
                 val fromFoot = Brush.verticalGradient(0.5f to Color.Black, 1f to Color.Black.copy(alpha = 0.25f))
                 val edge = edgeOf(Corners.Sleeve)
+                val dark = Ink.dark
                 onDrawBehind {
                     if (print != null) {
                         drawRect(print, place.topLeft, place.size, alpha = shown())
@@ -440,9 +460,14 @@ fun LinkTile(title: String, picture: String?, onClick: () -> Unit, modifier: Mod
                         drawRect(fromLeft, blendMode = BlendMode.DstIn)
                         drawRect(fromFoot, blendMode = BlendMode.DstIn)
                     }
-                    drawImage(board, colorFilter = WhiteLight, blendMode = BlendMode.DstOver)
-                    drawRect(Color.Black, blendMode = BlendMode.DstOver)
-                    drawPath(edge, TileEdge, style = Stroke(1.dp.toPx()))
+                    if (dark) {
+                        drawImage(board, colorFilter = WhiteLight, blendMode = BlendMode.DstOver)
+                        drawRect(Color.Black, blendMode = BlendMode.DstOver)
+                        drawPath(edge, TileEdge, style = Stroke(1.dp.toPx()))
+                    } else {
+                        drawRect(Color.White, blendMode = BlendMode.DstOver)
+                        drawPath(edge, Ink.Hairline, style = Stroke(1.dp.toPx()))
+                    }
                 }
             }
             .combinedClickable(interactionSource = touch, indication = FingertipLight, onClick = { haptics.select(); onClick() }),
@@ -522,7 +547,7 @@ fun Loading(modifier: Modifier = Modifier) {
 
 /** The room's darkness rising from below, so text over a picture always reads. */
 fun Modifier.fadeToBlack(from: Float = 0.45f): Modifier = this.background(
-    Brush.verticalGradient(from to Color.Transparent, 1f to Color.Black),
+    Brush.verticalGradient(from to Color.Transparent, 1f to Ink.Black),
 )
 
 @Composable

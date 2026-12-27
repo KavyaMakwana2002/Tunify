@@ -347,7 +347,7 @@ fun rememberSheetScroll(state: DragState, pullsFirst: () -> Boolean = { false })
  * a touch closes what it's on.
  */
 @Composable
-fun Grabber(state: DragState, modifier: Modifier = Modifier, label: String = "Close", touchHeight: Dp = 28.dp) {
+fun Grabber(state: DragState, modifier: Modifier = Modifier, label: String = "Close", touchHeight: Dp = 28.dp, barColor: Color = Ink.White.copy(alpha = 0.34f)) {
     Box(
         modifier
             .size(72.dp, touchHeight)
@@ -379,7 +379,7 @@ fun Grabber(state: DragState, modifier: Modifier = Modifier, label: String = "Cl
                     scaleX = k
                 }
                 .clip(Corners.Pill)
-                .background(Ink.White.copy(alpha = 0.34f)),
+                .background(barColor),
         )
     }
 }
@@ -415,7 +415,7 @@ fun DragSheet(state: DragState, height: Dp = 620.dp, onClosed: () -> Unit = {}, 
                     val p = state.value.coerceIn(0f, 1f)
                     if (p > 0.001f) {
                         val top = size.height - p * travelPx + corner
-                        drawRect(Color.Black.copy(alpha = 0.6f * p), size = androidx.compose.ui.geometry.Size(size.width, top.coerceIn(0f, size.height)))
+                        drawRect(Color.Black.copy(alpha = (if (Ink.dark) 0.6f else 0.32f) * p), size = androidx.compose.ui.geometry.Size(size.width, top.coerceIn(0f, size.height)))
                     }
                 }
                 .pointerInput(state) { detectTapGestures { state.hide() } },

@@ -109,4 +109,23 @@ class MatchingTest {
         assertEquals(Destination.New("Chill 2"), Plan.destination(chill, owner = 99, existing = here, resolved = listOf(t("9", "Nine", "B"))), "its old playlist deleted")
         assertEquals("Chill 3", Songs.uniqueName("Chill", listOf("chill", "Chill 2")))
     }
+
+    @Test fun `soundtrack tags, hyphenated duos and dotted initials still find the same song`() {
+        assertTrue(Matcher.accepts(item("Apna Bana Le - From \"Bhediya\"", "Sachin-Jigar", "Arijit Singh", ms = 261_000), t("s1", "Apna Bana Le", "Arijit Singh", ms = 261_500)))
+        assertTrue(Matcher.accepts(item("Kesariya", "Vishal-Shekhar"), t("s2", "Kesariya", "Vishal & Shekhar")))
+        assertTrue(Matcher.accepts(item("Jai Ho", "A. R. Rahman"), t("s3", "Jai Ho", "AR Rahman")))
+        assertEquals(
+            listOf("Apna Bana Le Sachin-Jigar", "Apna Bana Le", "Apna Bana Le Arijit Singh", "Apna Bana Le Sachin", "Apna Bana Le Jigar"),
+            Matcher.fallbackQueries(item("Apna Bana Le - From \"Bhediya\"", "Sachin-Jigar", "Arijit Singh")),
+        )
+    }
+
+    @Test fun `official video and label uploads act as fallbacks when studio audio is absent`() {
+        val want = item("Lover", "Diljit Dosanjh", ms = 190_000)
+        val labelVideo = t("vid", "Diljit Dosanjh : Lover (Official Music Video) | Speed Records", "Speed Records", ms = 225_000, kind = MediaKind.MUSIC_VIDEO)
+        val studio = t("song", "Lover", "Diljit Dosanjh", ms = 190_500, kind = MediaKind.SONG)
+        assertEquals("vid", Matcher.pick(want, listOf(labelVideo))?.id?.key)
+        assertEquals("song", Matcher.pick(want, listOf(labelVideo, studio))?.id?.key, "studio song always wins when both exist")
+        assertNull(Matcher.pick(item("Song", "Artist"), listOf(t("live", "Song (Live) | Label", "Label"))))
+    }
 }

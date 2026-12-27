@@ -61,7 +61,7 @@ jobs:
         run: chmod +x gradlew
 
       - name: Run unit tests
-        run: ./gradlew :ytmusic:test :core:model:test :player:testDebugUnitTest :app:testDebugUnitTest --no-daemon
+        run: ./gradlew :ytmusic:test :core:model:test :core:lyrics:test :core:transfer:test :player:testDebugUnitTest :app:testDebugUnitTest --no-daemon
 
       - name: Prepare release keystore (if configured)
         env:

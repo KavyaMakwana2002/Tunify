@@ -462,6 +462,7 @@ internal object YouTubeMusicParser {
             ?: json.at("header").renderer()?.second
         val title = header.at("title").text()?.trim()
         val shelf = json.findFirst("musicPlaylistShelfRenderer") ?: json.findFirst("musicShelfRenderer")
+        val section = json.findFirst("sectionListRenderer")
         if (title == null && shelf == null) return null
         val subtitle = header.at("subtitle").runs()
         val strapline = header.at("straplineTextOne").runs()
@@ -495,7 +496,7 @@ internal object YouTubeMusicParser {
             tracks = tracks,
             playlistId = playlistId,
             trackCount = counts,
-            continuation = shelf?.let { continuationOf(it) },
+            continuation = shelf?.let(::continuationOf) ?: section?.let(::continuationOf),
             isAlbum = albumPage,
             // Only the listener's own playlists come wrapped in the header that offers to edit them.
             editable = !albumPage && json.findFirst("musicEditablePlaylistDetailHeaderRenderer") != null,
@@ -665,7 +666,16 @@ internal object YouTubeMusicParser {
 
     /** The entries of a continuation answer, in either of the catalogue's two styles. */
     private fun continuationEntries(json: JsonObject): Pair<List<JsonElement>, Continuation?> {
-        json.at("continuationContents")?.renderer()?.second?.let { c ->
+        json.at("continuationContents")?.let { cont ->
+            val (name, c) = cont.renderer() ?: return@let
+            if (name == "sectionListContinuation") {
+                val shelves = c.at("contents").arr.mapNotNull { it.at("musicPlaylistShelfRenderer") ?: it.at("musicShelfRenderer") }
+                if (shelves.isNotEmpty()) {
+                    val entries = shelves.flatMap { it.at("contents").arr }
+                    val token = shelves.firstNotNullOfOrNull(::continuationOf) ?: continuationOf(c)
+                    return entries to token
+                }
+            }
             val entries = c.at("contents").arr.ifEmpty { c.at("items").arr }
             return entries to continuationOf(c)
         }
@@ -682,8 +692,11 @@ internal object YouTubeMusicParser {
     }
 
     private fun trailingContinuation(entries: List<JsonElement>): Continuation? =
-        entries.lastOrNull()?.at("continuationItemRenderer", "continuationEndpoint", "continuationCommand", "token").str
+        (entries.lastOrNull()?.let(::continuationItemToken) ?: entries.firstNotNullOfOrNull(::continuationItemToken))
             ?.let { Continuation(it, inBody = true) }
+
+    private fun continuationItemToken(entry: JsonElement): String? =
+        entry.at("continuationItemRenderer", "continuationEndpoint", "continuationCommand", "token").str?.takeIf { it.isNotBlank() }
 
     fun thumbnails(e: JsonElement?): List<Thumbnail> =
         e.arr.mapNotNull { t ->

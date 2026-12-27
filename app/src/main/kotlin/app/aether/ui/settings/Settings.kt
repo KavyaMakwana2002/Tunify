@@ -58,9 +58,16 @@ import app.aether.ui.common.NameDialog
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.ui.semantics.Role
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.foundation.Canvas
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.lerp
 import app.aether.core.designsystem.component.FingertipLight
 import app.aether.core.designsystem.component.LocalHaptics
 import app.aether.core.designsystem.component.quietClick
+import app.aether.core.designsystem.theme.Motion
 import androidx.compose.ui.unit.Dp
 
 @Composable
@@ -98,6 +105,7 @@ fun SettingsScreen() {
     val latinFirst by settings.latinFirst.collectAsStateWithLifecycle()
     val coverLight by settings.coverLight.collectAsStateWithLifecycle()
     val sourcesOff by settings.lyricsSourcesOff.collectAsStateWithLifecycle()
+    val darkMode by settings.darkMode.collectAsStateWithLifecycle()
     val updatesAutomatic by container.updates.automatic.collectAsStateWithLifecycle()
     val phoneFolders by container.local.folders.collectAsStateWithLifecycle()
     val phoneChoice by container.local.selection.collectAsStateWithLifecycle()
@@ -243,10 +251,10 @@ fun SettingsScreen() {
                 }
                 Choice(
                     title = "How lyrics are drawn",
-                    detail = "Verse sets the song as a page that's sung, each word lighting as it's sung; touch a line to go to it. Constellations sets each word as a star in a night sky. Line writes the song by hand, as one unbroken line.",
-                    options = listOf("Verse", "Constellations", "Line"),
-                    selected = when (lyricsStyle) { 2 -> 0; 1 -> 2; else -> 1 },
-                    onSelect = { settings.setLyricsStyle(when (it) { 0 -> 2; 2 -> 1; else -> 0 }) },
+                    detail = "Verse sets the song as a page that's sung, each word lighting as it's sung; touch a line to go to it. Constellations sets each word as a star in a night sky. Line writes the song by hand, as one unbroken line. Zoom brings each word forward with a tilting camera and zooms it back out once sung.",
+                    options = listOf("Verse", "Constellations", "Line", "Zoom"),
+                    selected = when (lyricsStyle) { 2 -> 0; 1 -> 2; 3 -> 3; else -> 1 },
+                    onSelect = { settings.setLyricsStyle(when (it) { 0 -> 2; 2 -> 1; 3 -> 3; else -> 0 }) },
                 )
                 Toggle(
                     "Words in Latin letters",
@@ -336,6 +344,14 @@ fun SettingsScreen() {
                     GlassPill("Check now", small = true, onClick = { container.updates.checkNow() })
                 }
                 Rule()
+            }
+        }
+        item {
+            Section("Appearance") {
+                ThemeModeRow(
+                    darkMode = darkMode,
+                    onToggle = { settings.setDarkMode(!darkMode) },
+                )
             }
         }
         item {
@@ -586,6 +602,47 @@ private fun Switched(title: String, detail: String?, on: Boolean, air: Dp, onTog
         Words(title, detail, Modifier.weight(1f))
         Spacer(Modifier.width(WordsToKey))
         PillToggle(on, null, title, touch = touch)
+    }
+}
+
+@Composable
+private fun ThemeModeRow(darkMode: Boolean, onToggle: () -> Unit) {
+    val haptics = LocalHaptics.current
+    val touch = remember { MutableInteractionSource() }
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .toggleable(value = darkMode, role = Role.Switch, interactionSource = touch, indication = FingertipLight) {
+                haptics.select()
+                onToggle()
+            }
+            .padding(vertical = 18.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Words(
+            "Dark mode",
+            "Pure black across every page. Turn off for a crisp light paper appearance.",
+            Modifier.weight(1f),
+        )
+        Spacer(Modifier.width(WordsToKey))
+        ThemePhotoSwitch(darkMode)
+    }
+    Rule()
+}
+
+@Composable
+private fun ThemePhotoSwitch(checked: Boolean, modifier: Modifier = Modifier) {
+    val slide by animateFloatAsState(if (checked) 1f else 0f, Motion.snappy(), label = "themeSwitch")
+    Canvas(modifier.size(width = 54.dp, height = 32.dp)) {
+        val p = slide.coerceIn(0f, 1f)
+        val trackColor = lerp(Color(0xFF161618), Color.White, p)
+        val thumbColor = lerp(Color(0xFFF6F6F7), Color.Black, p)
+        val radius = size.height / 2f
+        val pad = 4.dp.toPx()
+        val diameter = size.height - pad * 2f
+        val cx = pad + diameter / 2f + (size.width - pad * 2f - diameter) * p
+        drawRoundRect(color = trackColor, cornerRadius = CornerRadius(radius, radius))
+        drawCircle(color = thumbColor, radius = diameter / 2f, center = Offset(cx, size.height / 2f))
     }
 }
 
