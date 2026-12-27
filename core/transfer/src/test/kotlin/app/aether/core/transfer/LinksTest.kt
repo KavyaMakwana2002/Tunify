@@ -122,7 +122,7 @@ class LinksTest {
                 {"playlistVideoRenderer":{"videoId":"abcdefghijk","title":{"runs":[{"text":"Kesariya"}]},"shortBylineText":{"runs":[{"text":"Sony Music India"}]},"lengthSeconds":"268"}},
                 {"playlistVideoRenderer":{"videoId":"deleted1234","title":{"runs":[{"text":"[Deleted video]"}]}}},
                 {"continuationItemRenderer":{"continuationEndpoint":{"continuationCommand":{"token":"nextTok1"}}}}
-            ]}}]}}]}}}}]}};
+            ]}}]}}]}}}}]}}};
             ytcfg.set({"INNERTUBE_API_KEY":"key123","INNERTUBE_CLIENT_VERSION":"2.20261031.00.00"});
             </script></html>
         """.trimIndent()
