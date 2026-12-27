@@ -25,12 +25,13 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableDoubleStateOf
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
@@ -40,6 +41,7 @@ import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.drawscope.translate
@@ -47,6 +49,7 @@ import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.graphics.drawscope.CanvasDrawScope
 import androidx.compose.ui.graphics.Canvas
 import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Density
@@ -82,6 +85,7 @@ import app.aether.ui.common.Load
 import app.aether.ui.common.LocalContainer
 import app.aether.ui.lyrics.line.ContinuousLine
 import app.aether.ui.lyrics.line.LineScript
+import app.aether.ui.lyrics.line.LyricClock
 import app.aether.ui.player.rememberLyrics
 import kotlin.math.cos
 import kotlin.math.hypot
@@ -91,6 +95,8 @@ import kotlin.math.sin
 import kotlin.random.Random
 import app.aether.core.designsystem.component.GlassPill
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.withContext
 import app.aether.ui.player.splitTitle
 import app.aether.core.designsystem.theme.Space
@@ -120,7 +126,6 @@ private fun rememberWords(track: Track): Words {
 fun LyricsStage(track: Track, pane: DragState, following: androidx.compose.runtime.MutableState<Boolean> = remember { androidx.compose.runtime.mutableStateOf(true) }) {
     val container = LocalContainer.current
     val words = rememberWords(track)
-    val position = container.playback.position.collectAsStateWithLifecycle()
     val playback by container.playback.state.collectAsStateWithLifecycle()
     val style by container.settings.lyricsStyle.collectAsStateWithLifecycle()
     val romanise by container.settings.romanise.collectAsStateWithLifecycle()
@@ -166,7 +171,7 @@ fun LyricsStage(track: Track, pane: DragState, following: androidx.compose.runti
                     Box(Modifier.fillMaxWidth().height(170.dp).align(Alignment.TopCenter).background(Brush.verticalGradient(0.45f to Ink.Black, 1f to Color.Transparent)))
                     Box(Modifier.fillMaxWidth().height(150.dp).align(Alignment.BottomCenter).background(Brush.verticalGradient(0f to Color.Transparent, 0.6f to Ink.Black)))
                 }
-                else -> Constellations(words.lines, if (shownGlosses.isEmpty()) null else Romaniser.japanese(words.lines.map { it.text }), position, playback.isPlaying, Modifier.fillMaxSize())
+                else -> Constellations(words.lines, if (shownGlosses.isEmpty()) null else Romaniser.japanese(words.lines.map { it.text }), positionNow, playback.isPlaying, Modifier.fillMaxSize())
             }
             is Words.Untimed -> {
                 // Words with no times are a page read by hand: it scrolls before the pane goes.
@@ -234,14 +239,22 @@ private fun Untimed(lines: List<String>, modifier: Modifier) {
     }
 }
 
-/** A word's star, where it is in the sky, when it's sung, and how it reads beside its star (in Latin letters, when asked for). */
-private class Star(val at: Offset, val word: String, val start: Long, val reading: String)
+/** A word's star, where it is in the sky, when it's sung, its reading beside it, and the camera angle it opens into. */
+private class Star(
+    val at: Offset,
+    val word: String,
+    val start: Long,
+    val reading: String,
+    val tiltX: Float,
+    val tiltY: Float,
+    val roll: Float,
+)
 
 /** A line's constellation: its stars, where it's centred, and when it's sung. */
 private class Figure(val centre: Offset, val stars: List<Star>, val start: Long, val end: Long)
 
 /**
- * Charts the sky: each sung line a figure, its words left to right with a wandering rise and fall,
+ * Charts the sky: each sung line a figure, its words left to right with a gentle rise and fall,
  * each figure a screen's width from the last in a heading that wanders too. A phrase in a script
  * written without spaces (Chinese, Japanese) is a star to each character, as it's sung. With
  * [japanese] given (romanisation asked for), each star's small word is its reading in Latin letters.
@@ -252,6 +265,9 @@ private fun chart(lines: List<LyricsLine>, w: Float, h: Float, japanese: Boolean
     var centre = Offset.Zero
     var heading = 0f
     var n = 0
+    var seq = 0
+    val safeW = max(w, 1f)
+    val safeH = max(h, 1f)
     lines.forEachIndexed { i, line ->
         if (line.text.isBlank()) return@forEachIndexed
         val next = lines.drop(i + 1).firstOrNull()?.startMs
@@ -260,17 +276,23 @@ private fun chart(lines: List<LyricsLine>, w: Float, h: Float, japanese: Boolean
         val end = WordTiming.end(line, next)
         val rnd = Random(i * 7919 + 17)
         if (n > 0) {
-            heading = (heading + (rnd.nextFloat() - 0.5f) * 2.1f).coerceIn(-1.25f, 1.25f)
-            centre += Offset(cos(heading), sin(heading) * 0.85f) * (w * 0.95f)
+            heading = (heading + (rnd.nextFloat() - 0.5f) * 1.45f).coerceIn(-0.95f, 0.95f)
+            centre += Offset(cos(heading), sin(heading) * 0.72f) * (safeW * 0.78f)
         }
         val k = units.size
-        val spread = min(w * 0.74f, k * w * 0.15f)
+        val spread = min(safeW * 0.72f, k * safeW * 0.145f)
         var y = 0f
         val stars = units.mapIndexed { j, unit ->
-            val x = if (k == 1) 0f else -spread / 2f + spread * j / (k - 1) + (rnd.nextFloat() - 0.5f) * w * 0.05f
-            y = (y + (rnd.nextFloat() - 0.5f) * h * 0.16f).coerceIn(-h * 0.17f, h * 0.17f)
+            val x = if (k == 1) 0f else -spread / 2f + spread * j / (k - 1) + (rnd.nextFloat() - 0.5f) * safeW * 0.035f
+            y = (y + (rnd.nextFloat() - 0.5f) * safeH * 0.11f).coerceIn(-safeH * 0.14f, safeH * 0.14f)
             val reading = japanese?.let { Romaniser.romanise(unit.text, it) } ?: unit.text
-            Star(centre + Offset(x, y), unit.text, unit.startMs, reading)
+            val nx = (x / max(safeW * 0.36f, 1f)).coerceIn(-1f, 1f)
+            val ny = (y / max(safeH * 0.14f, 1f)).coerceIn(-1f, 1f)
+            val s = seq++
+            val tiltY = (-nx * 4.5f + sin(s * 1.25f) * 3.2f).coerceIn(-7.2f, 7.2f)
+            val tiltX = (ny * 3.8f + cos(s * 0.95f) * 2.4f).coerceIn(-5.5f, 5.5f)
+            val roll = (heading * 2.6f + sin(s * 0.72f) * 2.0f).coerceIn(-4.4f, 4.4f)
+            Star(centre + Offset(x, y), unit.text, unit.startMs, reading, tiltX, tiltY, roll)
         }
         figures += Figure(centre, stars, line.startMs, end)
         n++
@@ -282,15 +304,16 @@ private fun chart(lines: List<LyricsLine>, w: Float, h: Float, japanese: Boolean
 private class Dust(val x: Float, val y: Float, val r: Float, val a: Float, val phase: Float)
 
 /*
- * The springs the sky moves on (Apple's response and damping, solved exactly at each frame's time,
- * so the motion is the same at any refresh rate and never jumps when interrupted).
+ * Smooth, high-damping springs solved at exact frame times so word arrival, zoom, and camera
+ * angles glide cleanly at 60/90/120 Hz without overshoot bounce or abrupt velocity snaps.
  */
-private val CameraSpring = FluidSpring(1.15f, 0.78f)
-private val ZoomSpring = FluidSpring(0.7f, 0.82f)
-private val PopSpring = FluidSpring(0.52f, 0.62f)
-private val BloomSpring = FluidSpring(0.38f, 0.82f)
-private val FadeSpring = FluidSpring(0.34f, 1f)
-private val DrawSpring = FluidSpring(0.5f, 1f)
+private val CameraSpring = FluidSpring(0.95f, 0.96f)
+private val ZoomSpring = FluidSpring(0.85f, 0.96f)
+private val AngleSpring = FluidSpring(1.00f, 0.96f)
+private val PopSpring = FluidSpring(0.58f, 0.94f)
+private val BloomSpring = FluidSpring(0.42f, 0.94f)
+private val FadeSpring = FluidSpring(0.38f, 1f)
+private val DrawSpring = FluidSpring(0.52f, 1f)
 private val DimSpring = FluidSpring(0.95f, 1f)
 
 /**
@@ -331,10 +354,10 @@ private fun DrawScope.stamp(image: ImageBitmap, at: Offset, extent: Float, alpha
 }
 
 /** 0 to 1 along [spring] from rest, [ms] after it began: a spring's progress, as a number. */
-private fun FluidSpring.progress(ms: Long): Float = if (ms <= 0) 0f else (1f + solve(-1f, 0f, ms / 1000f).first)
+private fun FluidSpring.progress(ms: Double): Float = if (ms <= 0.0) 0f else (1f + solve(-1f, 0f, (ms / 1000.0).toFloat()).first)
 
 @Composable
-private fun Constellations(lines: List<LyricsLine>, japanese: Boolean?, position: State<Long>, playing: Boolean, modifier: Modifier) {
+private fun Constellations(lines: List<LyricsLine>, japanese: Boolean?, positionNow: () -> Long, playing: Boolean, modifier: Modifier) {
     val measurer = rememberTextMeasurer()
     val reduce = LocalReduceMotion.current
     BoxWithConstraints(modifier) {
@@ -348,65 +371,121 @@ private fun Constellations(lines: List<LyricsLine>, japanese: Boolean?, position
         val labels = remember(lines) { HashMap<String, TextLayoutResult>() }
         val density = LocalDensity.current
         val sprites = remember(density) { makeSprites(density) }
-        // One frame loop: the song's time, carried on smoothly between the player's reports; the
-        // camera, springing toward the figure being sung; and how far it has drawn back to travel.
-        var clock by remember { mutableLongStateOf(position.value) }
-        val camera = remember(figures) { FluidPoint(figures.firstOrNull()?.centre ?: Offset.Zero, CameraSpring) }
+        val latestPosition by rememberUpdatedState(positionNow)
+        val isPlaying by rememberUpdatedState(playing)
+        // Smoothed display clock + camera tracking the active word with smooth 3D angle and zoom.
+        val lyricClock = remember(figures) { LyricClock() }
+        var clock by remember(figures) { mutableDoubleStateOf(positionNow().toDouble()) }
+        val initialFocus = remember(figures) { figures.firstOrNull()?.stars?.firstOrNull()?.at ?: figures.firstOrNull()?.centre ?: Offset.Zero }
+        val camera = remember(figures) { FluidPoint(initialFocus, CameraSpring) }
         val zoom = remember(figures) { FluidValue(1f, ZoomSpring, unit = 1f / 400f) }
+        val tiltX = remember(figures) { FluidValue(0f, AngleSpring, unit = 1f / 40f) }
+        val tiltY = remember(figures) { FluidValue(0f, AngleSpring, unit = 1f / 40f) }
+        val roll = remember(figures) { FluidValue(0f, AngleSpring, unit = 1f / 40f) }
         var frame by remember { mutableLongStateOf(0L) }
         var seconds by remember { mutableFloatStateOf(0f) }
-        LaunchedEffect(figures, playing, reduce) {
+        LaunchedEffect(figures, reduce) {
             var measuredUpTo = -1
-            var base = position.value
-            var baseAt = withFrameNanos { it }
-            var last = baseAt
-            while (true) {
+            var last = withFrameNanos { it }
+            while (isActive) {
                 val now = withFrameNanos { it }
-                if (position.value != base) { base = position.value; baseAt = now }
-                clock = if (playing) base + (now - baseAt) / 1_000_000 else base
-                val dt = ((now - last) / 1e9f).coerceIn(0f, 0.1f)
+                val playingNow = isPlaying
+                val tMs = lyricClock.update(now, latestPosition(), playingNow)
+                val dt = ((now - last) / 1e9f).coerceIn(0f, 0.05f)
                 last = now
-                seconds += dt
-                val current = figures.indexOfLast { it.start <= clock }.coerceAtLeast(0)
-                // The words of this line and the next are measured here, between frames' drawing,
+                if (playingNow) seconds += dt
+                val current = figures.indexOfLast { it.start <= tMs }.coerceAtLeast(0)
+                // The words of this line and the next two are measured here, between frames' drawing,
                 // so a word never waits on its own layout as it appears.
                 if (current != measuredUpTo) {
                     measuredUpTo = current
-                    for (fi in current..minOf(current + 1, figures.lastIndex)) figures[fi].stars.forEach { star ->
+                    for (fi in current..minOf(current + 2, figures.lastIndex)) figures[fi].stars.forEach { star ->
                         label(measurer, labels, star.word, big = true, density = density)
                         label(measurer, labels, star.reading, big = false, density = density)
                     }
                 }
-                val target = figures.getOrNull(current)?.centre ?: Offset.Zero
-                if (reduce) {
-                    camera.snap(target)
-                } else {
-                    camera.retarget(target)
-                    camera.step(dt)
-                    // Travelling, the view draws back a little, as a camera pulls out to pan; arriving, it settles in.
-                    val speed = hypot(camera.velocity.x, camera.velocity.y)
-                    zoom.retarget(1f - (speed / (w * 3.2f)).coerceIn(0f, 0.14f))
-                    zoom.step(dt)
+                val f = figures.getOrNull(current)
+                val starIdx = f?.stars?.indexOfLast { it.start <= tMs }?.coerceAtLeast(0) ?: 0
+                val star = f?.stars?.getOrNull(starIdx)
+                val singingNow = f != null && star != null && tMs >= f.start && tMs < f.end
+                val targetPos = when {
+                    f == null || star == null -> Offset.Zero
+                    singingNow -> Offset(
+                        f.centre.x + (star.at.x - f.centre.x) * 0.78f,
+                        f.centre.y + (star.at.y - f.centre.y) * 0.78f,
+                    )
+                    else -> Offset(
+                        f.centre.x + (star.at.x - f.centre.x) * 0.25f,
+                        f.centre.y + (star.at.y - f.centre.y) * 0.25f,
+                    )
                 }
+                val speed = hypot(camera.velocity.x, camera.velocity.y)
+                val travelPullback = if (w > 1f) ((speed - w * 0.35f).coerceAtLeast(0f) / (w * 2.6f)).coerceIn(0f, 0.18f) else 0f
+                val wordBreath = if (singingNow && star != null) 0.04f * PopSpring.progress(tMs - star.start) else 0f
+                val targetZoom = ((if (singingNow) 1.15f + wordBreath else 1.0f) - travelPullback).coerceIn(0.95f, 1.22f)
+                val zoomEngage = ((zoom.value - 0.96f) / 0.22f).coerceIn(0.25f, 1f)
+                val targetTiltX = if (singingNow && star != null) star.tiltX * zoomEngage else 0f
+                val targetTiltY = if (singingNow && star != null) star.tiltY * zoomEngage else 0f
+                val targetRoll = if (singingNow && star != null) star.roll * zoomEngage else 0f
+                val snapNow = reduce || lyricClock.jumped
+                if (snapNow) {
+                    camera.snap(targetPos)
+                    if (reduce) {
+                        zoom.snap(1f); tiltX.snap(0f); tiltY.snap(0f); roll.snap(0f)
+                    } else {
+                        zoom.snap(if (singingNow) 1.17f else 1f)
+                        tiltX.snap(if (singingNow && star != null) star.tiltX else 0f)
+                        tiltY.snap(if (singingNow && star != null) star.tiltY else 0f)
+                        roll.snap(if (singingNow && star != null) star.roll else 0f)
+                    }
+                } else {
+                    camera.retarget(targetPos); camera.step(dt)
+                    zoom.retarget(targetZoom); zoom.step(dt)
+                    tiltX.retarget(targetTiltX); tiltX.step(dt)
+                    tiltY.retarget(targetTiltY); tiltY.step(dt)
+                    roll.retarget(targetRoll); roll.step(dt)
+                }
+                clock = tMs
                 frame++
-                // Paused, once the camera has come to rest the sky holds still: no frames until it plays.
-                if (!playing && (reduce || (hypot(camera.velocity.x, camera.velocity.y) < 1f && zoom.resting))) break
+                val camSettled = hypot(camera.velocity.x, camera.velocity.y) < 0.8f && hypot(camera.value.x - targetPos.x, camera.value.y - targetPos.y) < 0.5f
+                val allRest = reduce || (camSettled && zoom.resting && tiltX.resting && tiltY.resting && roll.resting)
+                // Paused and settled: poll lightly so seeks while paused still update without spinning 120 Hz.
+                if (!playingNow && allRest) delay(64L)
             }
         }
+        // Distant background stars fill the frame edge-to-edge without clipping during 3D tilts.
         Canvas(Modifier.fillMaxSize()) {
-            frame // read: one redraw per frame of the loop
-            val t = clock
+            @Suppress("UNUSED_EXPRESSION")
+            frame
+            if (size.width <= 0f || size.height <= 0f) return@Canvas
             val cam = camera.value
-            val k = zoom.value
-            val focus = Offset(size.width / 2f, size.height * 0.47f)
-            val origin = focus - cam
-            // The dust, drifting a quarter as fast as the sky, wrapped round the screen.
             dust.forEach { d ->
                 val px = ((d.x - cam.x * 0.25f) % size.width + size.width) % size.width
                 val py = ((d.y - cam.y * 0.25f) % size.height + size.height) % size.height
                 val twinkle = 0.62f + 0.38f * sin(seconds * 0.9f + d.phase)
                 drawCircle(Color.White.copy(alpha = d.a * twinkle), radius = d.r, center = Offset(px, py))
             }
+        }
+        Canvas(
+            Modifier
+                .fillMaxSize()
+                .graphicsLayer {
+                    @Suppress("UNUSED_EXPRESSION")
+                    frame
+                    cameraDistance = 12f
+                    transformOrigin = TransformOrigin(0.5f, 0.47f)
+                    rotationX = tiltX.value
+                    rotationY = tiltY.value
+                    rotationZ = roll.value
+                },
+        ) {
+            @Suppress("UNUSED_EXPRESSION")
+            frame
+            val t = clock
+            val cam = camera.value
+            val k = zoom.value
+            val focus = Offset(size.width / 2f, size.height * 0.47f)
+            val origin = focus - cam
             if (figures.isEmpty()) return@Canvas
             scale(k, k, pivot = focus) {
                 val current = figures.indexOfLast { it.start <= t }
@@ -430,7 +509,7 @@ private fun Constellations(lines: List<LyricsLine>, japanese: Boolean?, position
 }
 
 /** One constellation at [t]: its hairlines drawing themselves, its stars, the word being sung. */
-private fun DrawScope.drawFigure(f: Figure, live: Boolean, t: Long, alpha: Float, origin: Offset, measurer: TextMeasurer, labels: HashMap<String, TextLayoutResult>, sprites: Sprites) {
+private fun DrawScope.drawFigure(f: Figure, live: Boolean, t: Double, alpha: Float, origin: Offset, measurer: TextMeasurer, labels: HashMap<String, TextLayoutResult>, sprites: Sprites) {
     val shown = if (live) f.stars.count { it.start <= t } else f.stars.size
     if (shown == 0) return
     val glowWidth = 6.dp.toPx()
@@ -459,10 +538,10 @@ private fun DrawScope.drawFigure(f: Figure, live: Boolean, t: Long, alpha: Float
             // The faintest light around the word being sung: it falls away from the star with no edge
             // to it, so it reads as light, never as a shape.
             stamp(sprites.glow, at, 190.dp.toPx(), 0.075f * seen)
-            stamp(sprites.cross, at, 42.dp.toPx() * (1.6f - 0.6f * bloom), 1f)
+            stamp(sprites.cross, at, 40.dp.toPx() * (1.45f - 0.45f * bloom), 1f)
             val big = label(measurer, labels, s.word, big = true, density = this)
-            val grow = 0.72f + 0.28f * pop
-            val rise = (1f - pop) * 10.dp.toPx()
+            val grow = 0.84f + 0.16f * pop
+            val rise = (1f - pop) * 5.dp.toPx()
             scale(grow, grow, pivot = at) {
                 val topLeft = at + Offset(-big.size.width / 2f, -big.size.height - 14.dp.toPx() + rise)
                 // The word's own glow, stamped behind it, then the word, crisp.
@@ -470,15 +549,24 @@ private fun DrawScope.drawFigure(f: Figure, live: Boolean, t: Long, alpha: Float
                 drawText(big, color = Color.White, topLeft = topLeft, alpha = seen)
             }
         } else {
-            // Settling: the big word shrinks and fades into the small one beside its star.
-            val since = if (over == Long.MAX_VALUE) Long.MAX_VALUE else t - over
-            val settled = if (since == Long.MAX_VALUE) 1f else FadeSpring.progress(since)
-            stamp(sprites.cross, at, 17.dp.toPx() + 20.dp.toPx() * (1f - settled), 0.68f * alpha)
+            // Settling continuously from the exact scale, height, and star size the word had at [over].
+            val settled = if (!live || over == Long.MAX_VALUE) 1f else FadeSpring.progress(t - over)
+            val held = if (over == Long.MAX_VALUE) Double.MAX_VALUE else (over - s.start).toDouble()
+            val popAtOver = if (held == Double.MAX_VALUE) 1f else PopSpring.progress(held)
+            val bloomAtOver = if (held == Double.MAX_VALUE) 1f else BloomSpring.progress(held)
+            val seenAtOver = if (held == Double.MAX_VALUE) 1f else FadeSpring.progress(held)
+            val crossAtOver = 40.dp.toPx() * (1.45f - 0.45f * bloomAtOver)
+            val crossExtent = crossAtOver + (17.dp.toPx() - crossAtOver) * settled
+            val crossAlpha = 1f + (0.68f * alpha - 1f) * settled
+            stamp(sprites.cross, at, crossExtent, crossAlpha)
             if (settled < 0.999f && live) {
                 val big = label(measurer, labels, s.word, big = true, density = this)
-                val shrink = 1f - 0.45f * settled
+                val growAtOver = 0.84f + 0.16f * popAtOver
+                val riseAtOver = (1f - popAtOver) * 5.dp.toPx()
+                val shrink = growAtOver + (0.55f - growAtOver) * settled
+                val shrinkRise = riseAtOver * (1f - settled)
                 scale(shrink, shrink, pivot = at) {
-                    drawText(big, color = Color.White, topLeft = at + Offset(-big.size.width / 2f, -big.size.height - 14.dp.toPx()), alpha = (1f - settled) * alpha)
+                    drawText(big, color = Color.White, topLeft = at + Offset(-big.size.width / 2f, -big.size.height - 14.dp.toPx() + shrinkRise), alpha = seenAtOver * (1f - settled) * alpha)
                 }
             }
             drawText(small, color = Ink.Grey, topLeft = at + Offset(5.dp.toPx(), 4.dp.toPx()), alpha = 0.9f * alpha * settled)
