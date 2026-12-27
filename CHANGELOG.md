@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [3.2.2] - 2026-12-27
+
+### Changed
+- **Constellations merged with Zoom lyrics:** keeps word-by-word zooming, smooth zoom-out settling, and 3D camera panning/tilting (`tiltX`, `tiltY`, `roll`) while restoring Constellations' twinkling dust starfield, blooming light-cross stars, and animated glowing hairlines connecting each word star-to-star.
+
+### Fixed
+- **Dark & Light mode live switching:** propagated `LocalDarkMode` across `Shell`, `Pages`, `GlassHost`, `FrostedBackdrop`, `BackdropVeil`, cards, sheets, toggles, `Sleeve`, `Search`, and `QuickPicks` frost layers so switching themes updates already-mounted screens immediately with high contrast.
+- **Spotify, CSV, and YouTube playlist import accuracy & completeness:** fixed `Finder` skipping mixed `search` and added fallback query expansion + page-2 search lookup; handled apostrophe contractions, `Radio Edit`/`Single Edit` fallbacks, unbracketed video labels, tight colons (`Artist: Title`), `- From "..."` soundtrack attributions, hyphenated duos, dotted initials, pipe-separated label uploads, unavailable linked-video fallback, and playlist pagination retries.
+
 ## [3.2.1] - 2026-12-27
 
 ### Added
